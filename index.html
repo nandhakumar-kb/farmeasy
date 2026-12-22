@@ -89,6 +89,37 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 @media(max-width:1050px){.produce{grid-template-columns:repeat(3,minmax(0,1fr))}.count{padding:16px;gap:10px}.count>.ic{display:none}}
 @media(max-width:700px){.count{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 2px;border-radius:14px}.count small{font-size:12px;min-height:0;overflow-wrap:anywhere}.count strong{font-size:23px}.note{font-size:12px}.totals{flex-direction:column;gap:8px}.totals span{display:flex;justify-content:space-between}}
 @media(max-width:540px){.produce{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.veg .crop{width:68px}.veg b{font-size:14px}.veg small{font-size:12px}.network .count small{font-size:11px;min-height:0}.network .count span:not(.bubble){max-width:100%}}
+
+#box.directory{width:min(1050px,95%);padding:22px}
+.directory>.line{position:sticky;top:-22px;z-index:2;background:white;padding:12px 0}
+.directory h2{margin:0;font-size:25px}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
+.profiles article{padding:0 0 12px;overflow:hidden;text-align:center}
+.portrait{display:block;width:100%}
+.profiles h3{margin:12px 4px 6px;font-size:19px}
+.profiles small,.profiles p{margin:4px 8px;font-size:13px}
+.profiles p{font-weight:600;color:var(--deep)}
+.market{background:linear-gradient(135deg,#142636,#0c1624);color:white;border-radius:22px;padding:24px;margin:24px 0;box-shadow:var(--shadow);font-variant-numeric:tabular-nums}
+.market h2{font-size:26px;margin:0}
+.market small,.keys{color:#c0cedb}
+.market>small{margin:8px 0}
+.keys{display:flex;gap:18px;font-size:14px}
+.keys span:before{content:"";display:inline-block;background:#34d399;width:10px;height:10px;margin-right:6px;border-radius:3px}
+.keys span+span:before{background:#ff647f}
+.plotScroll{overflow:auto;scrollbar-color:#8393aa #152837}
+.plot{margin:36px 0 76px 52px;min-width:610px;display:flex;height:200px;position:relative}
+.rule{position:absolute;left:0;right:0;border-top:1px dashed #ffffff25}
+.rule span{position:absolute;right:calc(100% + 8px);transform:translateY(-50%);font-size:11px;color:#b2c4d6}
+.market .pairBars,.market .pairBars:hover{flex:1;min-width:0;height:100%;align-items:end;gap:5px;position:relative;border:0;background:transparent;padding:0;color:#fff;transform:none;border-radius:6px}
+.market .pairBars[aria-pressed=true],.market .pairBars:hover{background:#ffffff0e;box-shadow:0 2px #b1d2f9}
+.stick{display:block;width:28%;max-width:44px;border-radius:5px 5px 0 0;background:linear-gradient(#50e3ac,#06805d);position:relative;transform-origin:bottom;animation:bars .45s ease-out}
+.stick.ask{background:linear-gradient(#ff8193,#ce315b)}
+.stick b{position:absolute;top:-20px;left:50%;transform:translateX(-50%);color:white;font-size:12px}
+.symbol{position:absolute;top:calc(100% + 11px);width:100%;font-size:13px;color:#fff}
+.market .positive{color:#58e6ae}.market .minus{color:#ff8ea2}
+.ticker{background:#ffffff0d;padding:12px 14px;border-radius:12px;font-size:14px;color:#dbeafe}
+@keyframes bars{from{transform:scaleY(0)}}
+@media(max-width:600px){.market{padding:16px}.plot{height:150px}.market h2{font-size:22px}.profiles{grid-template-columns:repeat(2,minmax(0,1fr))}.profiles h3{font-size:16px}.profiles small,.profiles p{font-size:12px}}
 </style><body>
 <header><div class="wrap bar"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><nav id="nav" aria-label="Main"></nav><div class="line rolebar" id="modeBar"><div class="tools"><div class="pair" role="group" aria-label="Tamil language"><button id="languageA" onclick="setMode('language',false)" lang="en">English</button><button id="language" class="slider" role="switch" aria-label="Tamil language" onclick="setMode('language',this.getAttribute('aria-checked')!=='true')"></button><button id="languageB" onclick="setMode('language',true)" lang="ta">தமிழ்</button></div><div class="pair" role="group" aria-label="Farmer mode"><button id="roleA" onclick="setMode('role',false)" lang="en">Manager</button><button id="role" class="slider" role="switch" aria-label="Farmer mode" onclick="setMode('role',this.getAttribute('aria-checked')!=='true')"></button><button id="roleB" onclick="setMode('role',true)" lang="en">Farmer</button></div></div></div><a class="scan" href="https://nutriguardai.vercel.app/scan" target="_blank" rel="noopener noreferrer" title="Open NutriGuard AI in a new tab"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M4 12h16"/></svg> Scan a Product</a><button class="menu" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu" onclick="toggleNav()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
 <main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
@@ -184,18 +215,37 @@ function cropPic(x){
  if(i<0)return ico('leaf')
  return '<svg class="crop" aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="'+['#ffede5','#ffedf7','#fff3dc','#edf7d9','#f4ebff','#e4f8eb'][i]+'"/>'+cropArt[i]+'</svg>'
 }
+const samples=[
+ ['Marudham Farm','Campus kitchen','Arun Kumar','Meena Ravi'],
+ ['River Farm','Garden canteen','Kavitha Raj','Karthik Mani'],
+ ['Kurinji Fields','Hillview Hostel','Selva Raj','Priya Anand'],
+ ['Thendral Farm','Lotus Hotel','Lakshmi Devi','Aravind Kumar'],
+ ['Ponni Gardens','Orchard Mess','Manoj Ravi','Nila Kumar']
+]
 function starter(){
  const data=demo()
- const examples=[[250,200,22,36],[160,120,30,44],[180,150,19,32],[140,100,25,38],[55,40,38,55]]
- examples.forEach(([qty,demand,cost,cap],i)=>{
- const crop=crops[i+1]
- data.farms.push({...data.farms[i%2],id:data.next++,crop,qty,cost:cost*100,pack:200,margin:400,min:(cost+6)*100,ship:200})
- data.needs.push({...data.needs[i%2],id:data.next++,crop,qty:demand,cap:cap*100})
+ const examples=[[250,200,22,36,0],[160,120,30,44,1],[180,150,19,32,0],[140,100,25,38,1],[55,40,38,55,0],[130,225,24,39,2],[110,175,32,47,3],[70,150,39,58,4]]
+ examples.forEach(([qty,demand,cost,cap,who],i)=>{
+ const crop=crops[[1,2,3,4,5,1,2,5][i]]
+ data.farms.push({...data.farms[0],id:data.next++,name:samples[who][0],crop,qty,cost:cost*100,pack:200,margin:400,min:(cost+6)*100,ship:200})
+ data.needs.push({...data.needs[0],id:data.next++,name:samples[who][1],crop,qty:demand,cap:cap*100})
  })
+ data.sampleVersion=2
  return data
 }
+function upgrade(data){
+ if(data.sampleVersion===2||data.farms[0]?.name!=='Marudham Farm'||data.needs[0]?.name!=='Campus kitchen')return data
+ const seed=starter()
+ for(const group of ['farms','needs']){
+ for(const row of seed[group].slice(2)){
+ if(!data[group].some(x=>key(x.name)===key(row.name)&&key(x.area)===key(row.area)&&key(x.crop)===key(row.crop)))data[group].push({...row,id:data.next++})
+ }}
+ data.sampleVersion=2
+ return data
+}
+
 let s=starter(),role='Manager',page=0,ta=false;const el=id=>document.getElementById(id),rs=p=>'₹'+(p/100).toFixed(2),tx=(a,b)=>ta?b:a;
-try{s=JSON.parse(localStorage.getItem('farmeasyB21v3'))||starter()}catch{}
+try{s=upgrade(JSON.parse(localStorage.getItem('farmeasyB21v3'))||starter())}catch{}
 function safe(a){return String(a).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function save(note){s.history.unshift(new Date().toLocaleString()+' · '+role+' · '+note);try{localStorage.setItem('farmeasyB21v3',JSON.stringify(s))}catch{alert('Storage unavailable. Export before leaving.')}}
 try{ta=localStorage.getItem('farmeasyLanguage')==='ta';role=localStorage.getItem('farmeasyRole')==='Farmer'?'Farmer':'Manager'}catch{}
@@ -288,16 +338,45 @@ function members(rows){
  }
  return [...groups.values()]
 }
+function portrait(i,farm){
+ const skin=['#b86d43','#ca8055','#91502f','#df9362','#a45d3e'][i],shirt=['#238262','#9a497d','#3075a2','#b54f32','#7c58b1'][i],long=[1,3].includes(i)===farm
+ return '<svg class="portrait" viewBox="0 0 200 114" aria-hidden="true"><rect width="200" height="114" fill="'+(farm?'#d6f4ee':'#ffe1cc')+'"/>'+(farm?'<circle cx="36" cy="31" r="15" fill="#ffca66"/><path fill="#9dca61" d="M0 56Q44 22 121 73T200 44V114H0Z"/><path fill="#4c9e66" d="M0 99Q119 44 200 56V114H0Z"/><path d="M130 72 190 114M125 72l28 42M120 72l80 19" stroke="#bcdf72" stroke-width="5"/>':'<path fill="#eeb486" d="M0 62h200v6H0zm0 22h200v30H0z"/><path fill="#fff9ec" d="M14 62V39h25v23zm142 0V30h19v32z"/><path d="M151 29h29M11 39h31" stroke="#ae6354" stroke-width="5"/>')+
+ '<g transform="translate(100 0)">'+(long?'<rect x="-32" y="23" width="64" height="78" rx="29" fill="#302322"/>':'')+'<path d="M-52 114Q-48 79 0 79Q48 79 52 114" fill="'+shirt+'"/><path d="M-25 84 0 109 25 84 14 79H-14Z" fill="#fff4d8"/><rect x="-10" y="65" width="20" height="26" rx="9" fill="'+skin+'"/><ellipse cy="49" rx="26" ry="30" fill="'+skin+'"/><path d="M-26 54Q-34 13 0 15Q31 15 26 54L17 34Q2 42-15 35Z" fill="#302322"/><g fill="#302322"><circle cx="-10" cy="51" r="2.6"/><circle cx="10" cy="51" r="2.6"/></g><path d="M-7 62Q0 69 7 62" stroke="#fff1df" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+(farm?'<path fill="#e3a542" d="M-30 30Q-21 -12 22 12L30 30Z"/><path d="M-28 23H28" stroke="'+shirt+'" stroke-width="6"/><rect x="-41" y="27" width="82" height="8" rx="4" fill="#ffce61"/>':'<path d="M-26 85 0 108 26 85M0 108v6" stroke="#fff" stroke-width="5" fill="none"/>')+'</g></svg>'
+}
 function directory(farm){
  const people=members(farm?s.farms:s.needs),b=el('box')
- b.innerHTML='<h2>'+(farm?tx('Farmers','விவசாயிகள்'):tx('Managers','மேலாளர்கள்'))+' · '+people.length+'</h2><p>'+tx('Each farm or kitchen name counts once per service area on this device. These are listings, not verified user accounts.','இந்தச் சாதனத்தில் ஒவ்வொரு பகுதியிலும் ஒரே பெயருள்ள பண்ணை அல்லது சமையலறை ஒருமுறை கணக்கிடப்படும். இவை சரிபார்க்கப்பட்ட பயனர் கணக்குகள் அல்ல.')+'</p>'+people.map(p=>'<hr><b>'+safe(p.name)+'</b><small>'+safe(p.area)+'</small><p>'+[...p.items].map(([k,x])=>{let i=crops.findIndex(c=>key(c)===k);return i<0?safe(x):cropName(i)}).join(' · ')+'</p>').join('')+btn(tx('Close','மூடு'),"el('box').close()",'primary')
+ b.className='directory'
+ b.innerHTML='<div class="line"><h2>'+(farm?tx('Farmers','விவசாயிகள்'):tx('Managers','மேலாளர்கள்'))+' · '+people.length+'</h2>'+btn(tx('Close','மூடு'),"el('box').close()",'primary')+'</div><p>'+tx('Sample profiles and local listings. Each farm or kitchen counts once per service area.','மாதிரி விவரங்கள் மற்றும் உள்ளூர் பதிவுகள். ஒவ்வொரு பகுதியிலும் ஒரு பண்ணை அல்லது சமையலறை ஒரு முறை கணக்கிடப்படும்.')+'</p><div class="profiles">'+people.map(p=>{
+ const i=samples.findIndex(a=>key(a[farm?0:1])===key(p.name)&&key(p.area)==='coimbatore')
+ return '<article>'+(i<0?bubble(farm?'leaf':'kitchen'):portrait(i,farm))+'<h3>'+safe(i<0?p.name:samples[i][farm?2:3])+'</h3><small>'+(i<0?'':safe(p.name)+' · ')+safe(p.area)+'</small><p>'+[...p.items].map(([k,x])=>{let j=crops.findIndex(c=>key(c)===k);return j<0?safe(x):cropName(j)}).join(' · ')+'</p></article>'
+ }).join('')+'</div>'
  b.showModal()
 }
+function balances(){
+ const qty=(rows,k,c)=>sum(rows.filter(r=>key(r.crop)===key(c)),r=>left(s,r,k))
+ return crops.map(c=>[qty(s.farms,'farm',c),qty(s.needs,'need',c)])
+}
+function marketChart(){
+ const data=balances(),peak=Math.max(1,...data.flat()),unit=10**Math.floor(Math.log10(peak)),limit=Math.ceil(peak/unit*2)*unit/2
+ const supply=tx('Supply','இருப்பு'),demand=tx('Demand','தேவை')
+ return '<section class="market"><div class="line"><h2>'+tx('Supply & demand','இருப்பும் தேவையும்')+'</h2><div class="keys"><span>'+supply+'</span><span>'+demand+'</span></div></div><small>'+tx('Unreserved quantities in kg · Local sample and saved listings','முன்பதிவு செய்யப்படாத அளவு (கிலோ) · மாதிரி மற்றும் சேமித்த பதிவுகள்')+'</small><div class="plotScroll" tabindex="0"><div class="plot">'+[0,1,2,3,4].map(m=>'<div class="rule" style="bottom:'+m*25+'%"><span>'+Number((limit*m/4).toFixed(2))+'</span></div>').join('')+data.map(([a,b],i)=>{
+ const gap=a-b
+ return '<button class="pairBars" onclick="readBars('+i+')" aria-pressed="'+(i===0)+'" aria-label="'+cropName(i)+', '+supply+' '+a+' kg, '+demand+' '+b+' kg"><span class="stick" style="height:'+a*100/limit+'%"><b>'+a+'</b></span><span class="stick ask" style="height:'+b*100/limit+'%"><b>'+b+'</b></span><span class="symbol">'+cropName(i)+'<small class="'+(gap<0?'minus':gap?'positive':'')+'">'+(gap>0?'+':'')+gap+' kg</small></span></button>'
+ }).join('')+'</div></div><div class="ticker" id="ticker" aria-live="polite">'+readout(0,data[0])+'</div></section>'
+}
+function readout(i,[a,b]){
+ return '<b>'+cropName(i)+'</b> · '+tx('Supply','இருப்பு')+' '+a+' kg · '+tx('Demand','தேவை')+' '+b+' kg · <b class="'+(a>=b?'positive':'minus')+'">'+(a===b?tx('Balanced','சமநிலை'):Math.abs(a-b)+' kg '+(a>b?tx('surplus','கூடுதல்'):tx('shortage','பற்றாக்குறை')))+'</b>'
+}
+function readBars(i){
+ document.querySelectorAll('.pairBars').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ el('ticker').innerHTML=readout(i,balances()[i])
+}
+
 function pickCrop(i){go(1);document.querySelector('[name=crop]').value=crops[i];document.querySelector('[name=name]').focus({preventScroll:true})}
 function overview(mgr,open,free,value){
  const stats=[['people',tx('Farmers','விவசாயிகள்'),members(s.farms).length,'directory(true)'],['kitchen',tx('Managers','மேலாளர்கள்'),members(s.needs).length,'directory(false)'],['leaf',tx('Vegetables','காய்கறிகள்'),crops.length,"el('vegetables').scrollIntoView()"]]
  const amount=(rows,k,c)=>sum(rows.filter(r=>key(r.crop)===key(c)),r=>left(s,r,k))
- return '<div class="grid stats network">'+stats.map(([ic,l,n,a])=>btn(bubble(ic)+'<span><small>'+l+'</small><strong>'+n+'</strong></span>'+ico('arrow'),a,'count')).join('')+'</div><small class="note">'+tx('Based on farm and kitchen names saved on this device. Select a count to explore.','இந்தச் சாதனத்தில் சேமிக்கப்பட்ட பண்ணை மற்றும் சமையலறைப் பெயர்களின் அடிப்படையில் கணக்கிடப்பட்டது. விவரங்களுக்கு எண்ணைத் தேர்ந்தெடுக்கவும்.')+'</small><div class="title" id="vegetables"><h2>'+tx('Vegetables','காய்கறிகள்')+'</h2><p>'+(mgr?tx('Select a vegetable to post demand.','தேவையைப் பதிவு செய்ய காய்கறியைத் தேர்ந்தெடுக்கவும்.'):tx('Select a vegetable to list your harvest.','விளைச்சலைப் பதிவு செய்ய காய்கறியைத் தேர்ந்தெடுக்கவும்.'))+'</p></div><div class="produce">'+crops.map((c,i)=>btn(cropPic(c)+'<b>'+cropName(i)+'</b><small>'+tx('Supply','இருப்பு')+' · '+amount(s.farms,'farm',c)+' kg</small><small>'+tx('Demand','தேவை')+' · '+amount(s.needs,'need',c)+' kg</small>','pickCrop('+i+')','veg')).join('')+'</div><div class="totals">'+[[tx('Open demand','மீதமுள்ள தேவை'),open+' kg'],[tx('Available supply','கிடைக்கும் அளவு'),free+' kg'],[mgr?tx('Agreed buyer cost','மொத்த செலவு'):tx('Agreed gross sales','மொத்த விற்பனை'),rs(value)]].map(([l,n])=>'<span>'+l+' <b>'+n+'</b></span>').join('')+'</div>'
+ return '<div class="grid stats network">'+stats.map(([ic,l,n,a])=>btn(bubble(ic)+'<span><small>'+l+'</small><strong>'+n+'</strong></span>'+ico('arrow'),a,'count')).join('')+'</div><small class="note">'+tx('Sample profiles and local listings · Select a count to explore.','மாதிரி மற்றும் உள்ளூர் பதிவுகள் · விவரங்களுக்கு எண்ணைத் தேர்ந்தெடுக்கவும்.')+'</small>'+marketChart()+'<div class="title" id="vegetables"><h2>'+tx('Vegetables','காய்கறிகள்')+'</h2><p>'+(mgr?tx('Select a vegetable to post demand.','தேவையைப் பதிவு செய்ய காய்கறியைத் தேர்ந்தெடுக்கவும்.'):tx('Select a vegetable to list your harvest.','விளைச்சலைப் பதிவு செய்ய காய்கறியைத் தேர்ந்தெடுக்கவும்.'))+'</p></div><div class="produce">'+crops.map((c,i)=>btn(cropPic(c)+'<b>'+cropName(i)+'</b><small>'+tx('Supply','இருப்பு')+' · '+amount(s.farms,'farm',c)+' kg</small><small>'+tx('Demand','தேவை')+' · '+amount(s.needs,'need',c)+' kg</small>','pickCrop('+i+')','veg')).join('')+'</div><div class="totals">'+[[tx('Open demand','மீதமுள்ள தேவை'),open+' kg'],[tx('Available supply','கிடைக்கும் அளவு'),free+' kg'],[mgr?tx('Agreed buyer cost','மொத்த செலவு'):tx('Agreed gross sales','மொத்த விற்பனை'),rs(value)]].map(([l,n])=>'<span>'+l+' <b>'+n+'</b></span>').join('')+'</div>'
 }
 function render(){syncModes();clearOld();toggleNav(false)
 const mgr=role==='Manager',open=sum(s.needs,d=>left(s,d,'need')),free=sum(s.farms,f=>left(s,f,'farm')),live=s.orders.filter(o=>!['Offered','Counter','Released'].includes(o.stage)),total=sum(live,o=>o.qty*(o.p+o.ship));
@@ -371,7 +450,7 @@ check(!propose(s,f,d,501,2600));check(!propose(s,f,d,500,2801));check(propose(s,
 check(!act(s,o,'Farmer','advance',1));check(act(s,o,'Manager','counter',1,2500));check(!act(s,o,'Farmer','advance',1));check(act(s,o,'Farmer','advance',2));check(act(s,o,'Farmer','advance',3));check(act(s,o,'Farmer','advance',4));check(act(s,o,'Farmer','harvest',5,600));check(left(s,f,'farm')===100);check(propose(s,f,b,100,2600));check(act(s,s.orders[1],'Manager','release',1));check(left(s,f,'farm')===100);check(act(s,o,'Farmer','advance',6));check(act(s,o,'Manager','advance',7));check(!act(s,o,'Manager','log',8,[490,11]));check(act(s,o,'Manager','log',8,[450,20]));check(o.stock===30);
 for(let [a,h,c,p,q,u,cost] of experiment()){check(c===2500?q===0&&u===0&&cost===0:q===(h===300&&p!=='C'&&(a===500||p==='A')?300:500)&&u===(h===600&&p==='C'?100:0))}
 return count}
-function guide(){let b=el('box');b.innerHTML='<h2>🌱 Guided help</h2><p>'+(role==='Manager'?'Post a requirement. Switch to Farmer to offer. Return to Orders as Manager to approve or counter.':'Open Matches and choose an eligible request. After approval, record the actual harvest in Orders.')+'</p><p>Price = midpoint between minimum gross receipt and buyer cap less freight. Open Matches to reallocate a shortage or surplus.</p>'+btn('See matches',"go(2);el('box').close()")+' '+btn('Close',"el('box').close()")+"<details><summary>Local data</summary><p>Demo records stay in this browser.</p><button onclick=\"backup()\">Export JSON</button> <button onclick=\"if(confirm('Replace all local records with the example?')){s=starter();save('Demo reset');go(0);el('box').close()}\">Reset demo</button></details>";b.showModal()}
+function guide(){let b=el('box');b.className='';b.innerHTML='<h2>🌱 Guided help</h2><p>'+(role==='Manager'?'Post a requirement. Switch to Farmer to offer. Return to Orders as Manager to approve or counter.':'Open Matches and choose an eligible request. After approval, record the actual harvest in Orders.')+'</p><p>Price = midpoint between minimum gross receipt and buyer cap less freight. Open Matches to reallocate a shortage or surplus.</p>'+btn('See matches',"go(2);el('box').close()")+' '+btn('Close',"el('box').close()")+"<details><summary>Local data</summary><p>Demo records stay in this browser.</p><button onclick=\"backup()\">Export JSON</button> <button onclick=\"if(confirm('Replace all local records with the example?')){s=starter();save('Demo reset');go(0);el('box').close()}\">Reset demo</button></details>";b.showModal()}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='farmeasy.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 render()
 </script></html>
