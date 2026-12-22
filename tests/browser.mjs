@@ -11,15 +11,27 @@ for(const width of [360,1366]){
  page.on('pageerror',e=>errors.push(e.message))
  page.on('dialog',async d=>{if(d.type()!=='prompt'||!answers.length){errors.push(d.message());await d.dismiss()}else await d.accept(answers.shift())})
  await page.goto('http://127.0.0.1:4173/')
- const click=name=>page.getByRole('button',{name,exact:true}).first().click()
+ const menu=async()=>{if(!await page.locator('nav').isVisible())await page.locator('#toggle').click()}
+ const click=async name=>{const target=page.getByRole('button',{name,exact:true}).first();if(!await target.isVisible())await menu();await target.click()}
  const see=async t=>assert.ok((await page.locator('body').innerText()).includes(t),'Missing '+t)
  const role=async r=>page.locator('#role').selectOption({label:r})
  const shot=async s=>page.screenshot({path:'screens/'+width+'-'+s+'.png',fullPage:true})
  await shot('home')
  for(let i=0;i<8;i++){
- await page.locator('nav button').nth(i).click()
+ await menu();await page.locator('nav button').nth(i).click()
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow on '+i)
  }
+ await click('Post demand')
+ const input=page.locator('[name=name]')
+ await input.fill('Sample kitchen')
+ const link=page.getByRole('link',{name:'Scan a Product'})
+ const url='https://nutriguardai.vercel.app/scan'
+ assert.equal(await link.getAttribute('href'),url)
+ assert.equal(await link.getAttribute('target'),'_blank')
+ await page.context().route(url,r=>r.fulfill({body:'Scan'}))
+ const [popup]=await Promise.all([page.waitForEvent('popup'),link.click()])
+ await popup.waitForURL(url);assert.equal(await popup.evaluate(()=>window.opener===null),true)
+ await popup.close();assert.equal(await input.inputValue(),'Sample kitchen')
  await click('Price lab');await click('Compare terms');await see('₹14000.00')
  await page.locator('[name=cap]').fill('25');await click('Compare terms');await see('No deal')
  await click('Meal planner');await click('Calculate');await see('500 kg needed');await click('Fit model');await see('Estimated raw demand')
