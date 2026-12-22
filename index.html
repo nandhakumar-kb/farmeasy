@@ -132,7 +132,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 .site{width:100%;justify-content:space-between;margin-top:7px}
 .site[aria-pressed=true]{background:var(--tint)}
 .place .portrait{max-height:160px;margin-bottom:15px}.place a{margin-top:12px}
-.coverage,.opps{margin-bottom:24px}.opps .line{padding:12px 0;border-top:1px solid var(--line)}.coverage .totals{justify-content:flex-start}.match .link{margin-bottom:10px}#calc button{margin:8px 0}</style><body>
+.coverage,.opps{margin-bottom:24px}.opps .line{padding:12px 0;border-top:1px solid var(--line)}.coverage .totals{justify-content:flex-start}.match .link{margin-bottom:10px}#calc button{margin:8px 0}.rates{margin-bottom:22px}.rates select{max-width:320px}.rates a{color:var(--accent);text-decoration:underline}#rates{margin-top:12px}</style><body>
 <header><div class="wrap bar"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><nav id="nav" aria-label="Main"></nav><div class="line rolebar" id="modeBar"><div class="tools"><div class="pair" role="group" aria-label="Tamil language"><button id="languageA" onclick="setMode('language',false)" lang="en">English</button><button id="language" class="slider" role="switch" aria-label="Tamil language" onclick="setMode('language',this.getAttribute('aria-checked')!=='true')"></button><button id="languageB" onclick="setMode('language',true)" lang="ta">தமிழ்</button></div><div class="pair" role="group" aria-label="Farmer mode"><button id="roleA" onclick="setMode('role',false)" lang="en">Manager</button><button id="role" class="slider" role="switch" aria-label="Farmer mode" onclick="setMode('role',this.getAttribute('aria-checked')!=='true')"></button><button id="roleB" onclick="setMode('role',true)" lang="en">Farmer</button></div></div></div><a class="scan" href="https://nutriguardai.vercel.app/scan" target="_blank" rel="noopener noreferrer" title="Open NutriGuard AI in a new tab"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M4 12h16"/></svg> Scan a Product</a><button class="menu" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu" onclick="toggleNav()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
 <main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
 <footer><div class="wrap"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><p>From farm planning to kitchen delivery.</p></div></footer>
@@ -316,10 +316,63 @@ function received(state,o,who,rev,kg,reason){
 function quote(form){
  const [cost,pack,margin,min,ship,cap,qty,market]=['cost','pack','margin','min','ship','cap','qty','market'].map(k=>Number(form[k]));
  const t=price({cost:Math.round(cost*100),pack:Math.round(pack*100),margin:Math.round(margin*100),min:Math.round(min*100),ship:Math.round(ship*100)},{cap:Math.round(cap*100)});
- return (t.gap?'<p class="red">No deal. Gap '+rs(t.gap)+'/kg · '+rs(t.gap*qty)+' for this lot.</p>':'<p>Gross range '+rs(t.low)+' – '+rs(t.high)+'/kg</p><strong>'+rs(t.p)+'/kg</strong><p>Grower gross '+rs(t.p*qty)+' · estimated profit '+rs((t.p-Math.round(cost*100)-Math.round(pack*100))*qty)+'</p><p>Delivered '+rs((t.p+Math.round(ship*100))*qty)+' · headroom '+rs((t.high-t.p)*qty)+'</p>')+(market>0?'<p>Manual benchmark '+rs(market)+'/kg · '+safe(form.source)+' · '+safe(form.observed)+'. Check grade and trade level. This is not a live price.</p>':'No market reference entered.')
+ return (t.gap?'<p class="red">No deal. Gap '+rs(t.gap)+'/kg · '+rs(t.gap*qty)+' for this lot.</p>':'<p>Gross range '+rs(t.low)+' – '+rs(t.high)+'/kg</p><strong>'+rs(t.p)+'/kg</strong><p>Grower gross '+rs(t.p*qty)+' · estimated profit '+rs((t.p-Math.round(cost*100)-Math.round(pack*100))*qty)+'</p><p>Delivered '+rs((t.p+Math.round(ship*100))*qty)+' · headroom '+rs((t.high-t.p)*qty)+'</p>')+(market>0?'<p>Reference '+rs(market)+'/kg · '+safe(form.source)+' · '+safe(form.observed)+'. Check grade and trade level. '+(t.gap?'':('Grower midpoint minus reference '+rs(t.p-market)+'/kg.'))+'</p>':'No market reference entered.')
+}
+const dayIST=()=>new Date(Date.now()+19800000).toISOString().slice(0,10)
+const mandiURL='https://api.dharun.dev/v1/mandi?state=Tamil%20Nadu&district=Coimbatore&limit=1000'
+let prices=[],fetched=0,loading
+function normalisePrices(data,today=dayIST()){
+ if(!Array.isArray(data))return []
+ const out=[]
+ for(const r of data){
+ if(!r||r.state!=='Tamil Nadu'||r.district!=='Coimbatore'||typeof r.market!=='string'||!r.market.trim())continue
+ const i=['tomato','onion','carrot','cabbage','brinjal','green chilli'].indexOf(key(r.commodity).replace(/^green chillies$/,'green chilli'))
+ const [lo,mid,hi]=[r.min_price,r.modal_price,r.max_price].map(Number)
+ if(i<0||![lo,mid,hi].every(x=>Number.isFinite(x)&&x>0)||lo>mid||mid>hi||!/^\d{4}-\d\d-\d\d$/.test(r.date)||!Number.isFinite(Date.parse(r.date))||new Date(r.date).toISOString().slice(0,10)!==r.date||r.date>today)continue
+ out.push({i,lo,mid,hi,date:r.date,market:r.market,variety:String(r.variety||'—'),grade:String(r.grade||'—')})
+ }
+ return out.sort((a,b)=>b.date.localeCompare(a.date)||a.i-b.i||a.market.localeCompare(b.market))
+}
+async function requestJSON(url){
+ const res=await fetch(url,{signal:AbortSignal.timeout(12000),credentials:'omit',referrerPolicy:'no-referrer'})
+ if(!res.ok)throw Error('Unavailable')
+ return res.json()
+}
+async function loadRates(force=false){
+ const box=el('rates')
+ if(!box)return
+ if(force)fetched=0
+ if(!fetched||Date.now()-fetched>900000){
+ box.textContent=tx('Checking daily market reports…','விலைத் தரவு பெறப்படுகிறது…')
+ if(!loading)loading=requestJSON(mandiURL).then(json=>{prices=normalisePrices(json.data);fetched=prices.length?Date.now():0}).catch(()=>{prices=[];fetched=0}).finally(()=>loading=null)
+ await loading
+ }
+ if(el('rates')!==box)return
+ drawRates()
+}
+function drawRates(){
+ const box=el('rates'),sel=el('commodity')
+ if(!box||!sel)return
+ const list=prices.map((r,j)=>({...r,j})).filter(r=>+sel.value===r.i)
+ if(!list.length){box.textContent=prices.length?tx('No matching report for this vegetable.','இந்தக் காய்கறிக்கு விலை கிடைக்கவில்லை.'):tx('No validated report available. Retry or enter a dated quote manually.','சரிபார்க்கப்பட்ட விலை கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும்.');return}
+ box.innerHTML=table(['Market','Variety / grade','Reported','Min–max / kg','Modal / kg','₹ / quintal',''],list.map(r=>[safe(r.market),safe(r.variety)+' · '+safe(r.grade),r.date,rs(r.lo)+' – '+rs(r.hi),'<b>'+rs(r.mid)+'</b>',r.mid,r.date===dayIST()?btn(tx('Use quote','விலையைப் பயன்படுத்து'),'applyRate('+r.j+')','primary'):'Older report']))
+}
+function applyRate(j){
+ const r=prices[j]
+ if(!r||r.date!==dayIST()||r.i!==+el('commodity').value)return drawRates()
+ const f=document.querySelector('#view form')
+ f.elements.market.value=r.mid;f.elements.source.value=('AGMARKNET · '+crops[r.i]+' · '+r.market+' · '+r.variety+' · '+r.grade).slice(0,90);f.elements.observed.value=r.date
+ f.requestSubmit();el('estimate').scrollIntoView({block:'center'})
+}
+function ratePanel(){
+ return '<article class="rates"><div class="line"><h2>'+tx('Coimbatore mandi prices','கோயம்புத்தூர் சந்தை விலை')+'</h2>'+btn(tx('Refresh','புதுப்பி'),'loadRates(true)')+'</div><p>Daily AGMARKNET reports via <a href="https://api.dharun.dev/docs/mandi" target="_blank" rel="noopener">India API</a> · ₹/quintal ÷ 100 = ₹/kg. Compare the same grade and market type. The benchmark never changes your terms.</p><label>'+tx('Vegetable','காய்கறி')+'<select id="commodity" onchange="clearRate();drawRates()">'+crops.map((c,i)=>'<option value="'+i+'">'+cropName(i)+'</option>').join('')+'</select></label><div id="rates" aria-live="polite"></div></article>'
+}
+function clearRate(){
+ const f=document.querySelector('#view form')
+ f.elements.market.value=0;f.elements.source.value='';f.elements.observed.value='';el('estimate').textContent=''
 }
 function calculator(){
- return '<article><h2>'+tx('Try a price before committing','விலை கணக்கீடு')+'</h2><p>Enter the farmer’s costs and minimum profit, then the buyer’s delivery cost and budget. Compare terms to see the price both sides can accept. Sample values in ₹/kg.</p><form onsubmit="event.preventDefault();const a=Object.fromEntries(new FormData(this));if(+a.market>0&&(!a.source.trim()||!a.observed))return alert(\'Enter a source and observation date.\');el(\'estimate\').innerHTML=quote(a)"><div class="grid">'+[['cost','Production',18],['pack','Packing',2],['margin','Required profit',4],['min','Gross farmer minimum',24],['ship','Buyer freight',2],['cap','Delivered budget',30],['qty','Quantity kg',500],['market','Optional quote ₹/quintal (0 skips)',0]].map(([k,l,n])=>field(k,l,n,'number',k==='qty'?1:0)).join('')+'<label>Market, crop and grade<input name="source" maxlength="90"></label><label>Quote date<input name="observed" type="date"></label></div><button class="primary">Compare terms</button></form><div aria-live="polite" id="estimate"></div></article>'
+ return '<article><h2>'+tx('Try a price before committing','விலை கணக்கீடு')+'</h2><p>Enter the farmer’s costs and minimum profit, then the buyer’s delivery cost and budget. Compare terms to see the price both sides can accept. Sample values in ₹/kg.</p><form onsubmit="event.preventDefault();const a=Object.fromEntries(new FormData(this));if(+a.market>0&&(!a.source.trim()||!a.observed||a.observed>dayIST()))return alert(\'Enter a source and a date no later than today.\');el(\'estimate\').innerHTML=quote(a)"><div class="grid">'+[['cost','Production',18],['pack','Packing',2],['margin','Required profit',4],['min','Gross farmer minimum',24],['ship','Buyer freight',2],['cap','Delivered budget',30],['qty','Quantity kg',500],['market','Optional quote ₹/quintal (0 skips)',0]].map(([k,l,n])=>field(k,l,n,'number',k==='qty'?1:0)).join('')+'<label>Market, crop and grade<input name="source" maxlength="90"></label><label>Quote date<input name="observed" type="date"></label></div><button class="primary">Compare terms</button></form><div aria-live="polite" id="estimate"></div></article>'
 }
 function records(){
  let rows=s.orders.filter(o=>o.stage!=='Released').slice().sort((a,b)=>find(s.needs,a.need).date.localeCompare(find(s.needs,b.need).date));
@@ -449,6 +502,7 @@ function reviewLot(id){
 function priceCheck(i,j){
  const f=find(s.farms,i),d=find(s.needs,j),t=match(s,f,d)
  go(6)
+ el('commodity').value=crops.findIndex(c=>key(c)===key(f.crop));if(fetched)drawRates()
  const fields=document.querySelector('#view form').elements
  for(const k of ['cost','pack','margin','min','ship'])fields[k].value=f[k]/100
  fields.cap.value=d.cap/100;fields.qty.value=t.q
@@ -501,7 +555,9 @@ if(page===8)v=locations()
 if(page===9)v=toolbox(labels)
 const links=page===1?(mgr?[4,6]:[6]):page===2?[6]:page===3?[7]:[4,5,6,7].includes(page)?[9]:[]
 if(links.length)v='<div class="actions shortcuts">'+links.map(i=>btn(labels[i]+ico('arrow'),'go('+i+')')).join('')+'</div>'+v
+if(page===6)v=ratePanel()+v
 el('view').innerHTML=(page?'<div class="banner"><small>'+labels[0]+' / '+role+'</small><h1>'+labels[page]+'</h1></div>':'')+v
+if(page===6&&document.body)loadRates()
 }
 function add(e){
  e.preventDefault();const a=Object.fromEntries(new FormData(e.target));for(const k of Object.keys(a))a[k]=a[k].trim();if(!a.name||!a.area||!a.crop)return alert('Fill all fields');
