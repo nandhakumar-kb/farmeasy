@@ -14,9 +14,23 @@ for(const width of [360,1366]){
  const menu=async()=>{if(!await page.locator('nav').isVisible())await page.locator('#toggle').click()}
  const click=async name=>{const target=page.getByRole('button',{name,exact:true}).first();if(!await target.isVisible())await menu();await target.click()}
  const see=async t=>assert.ok((await page.locator('body').innerText()).includes(t),'Missing '+t)
- const role=async r=>page.locator('#role').selectOption({label:r})
+ const role=async r=>{
+ const sw=page.locator('#role'),want=String(r==='Farmer')
+ if(await sw.getAttribute('aria-checked')!==want)await sw.click()
+ assert.equal(await sw.getAttribute('aria-checked'),want)
+ }
  const shot=async s=>page.screenshot({path:'screens/'+width+'-'+s+'.png',fullPage:true})
  await shot('home')
+ assert.equal(await page.getByRole('switch').count(),2)
+ await page.locator('#language').press('Space')
+ await page.locator('#role').click()
+ await see('விளைச்சல் பதிவு')
+ await shot('tamil')
+ await page.reload()
+ assert.equal(await page.locator('#language').getAttribute('aria-checked'),'true')
+ assert.equal(await page.locator('#role').getAttribute('aria-checked'),'true')
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ await click('English');await click('Manager')
  for(let i=0;i<8;i++){
  await menu();await page.locator('nav button').nth(i).click()
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow on '+i)
@@ -24,6 +38,8 @@ for(const width of [360,1366]){
  await click('Post demand')
  const input=page.locator('[name=name]')
  await input.fill('Sample kitchen')
+ await click('தமிழ்');await click('English')
+ assert.equal(await input.inputValue(),'Sample kitchen')
  const link=page.getByRole('link',{name:'Scan a Product'})
  const url='https://nutriguardai.vercel.app/scan'
  assert.equal(await link.getAttribute('href'),url)
@@ -39,12 +55,12 @@ for(const width of [360,1366]){
  answers.push('500','26');await click('Make offer')
  await page.reload();await role('Manager');await click('Orders');await click('Accept')
  await role('Farmer');await click('Orders');await click('Plan crop');await click('Start growing')
- await click('Request cancellation');await page.reload();await click('Orders');await click('Keep order')
+ await click('Request cancellation');await page.reload();await role('Manager');await click('Orders');await click('Keep order')
  await role('Farmer');await click('Orders');answers.push('300');await click('Enter harvest');await click('Dispatch')
  await role('Manager');await click('Orders');answers.push('290','Damaged');await click('Receive')
  await see('10 kg rejected');answers.push('270','5');await click('Log usage');await see('stored 15 kg')
  await click('Ledger');await shot('ledger');await click('Research');await see('50 / 50')
- await click('தமிழ் / EN');await see('முகப்பு')
+ await click('தமிழ்');await see('முகப்பு')
  assert.deepEqual(errors,[]);assert.deepEqual(answers,[])
  console.log('Browser flow passed at '+width+'px');await page.close()
 }
