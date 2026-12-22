@@ -1,0 +1,211 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Farmeasy · B21</title>
+<style>
+*{box-sizing:border-box}nav{flex-wrap:wrap}body{margin:0;background:#f4f6ef;color:#183d31;font:16px/1.5 system-ui}main,header{max-width:1150px;margin:auto;padding:18px}header,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}strong{font-size:24px;letter-spacing:-1px}small,label{display:block;color:#486258;font-size:14px}nav{display:flex;gap:5px;overflow:auto;padding:4px 0 16px}button,select,input{font:inherit;border:1px solid #c4d5cc;border-radius:10px;padding:10px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:600;white-space:nowrap}button:hover,.on,button.primary{background:#056047;color:white}button:focus-visible{outline:3px solid #dc8e24}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:15px 0}article,details{border-radius:18px;border:1px solid #dae3db;padding:20px;background:white;overflow-wrap:anywhere}h1,h2,h3,p{margin:0 0 12px}h1{font:600 clamp(28px,5vw,48px)/1.1 Georgia;max-width:660px}.hero{background:linear-gradient(113deg,#064736,#137c50);color:white;padding:30px;border-radius:24px;position:relative;overflow:hidden}.hero svg{position:absolute;right:0;bottom:0;width:32%;opacity:.7}.hero section{position:relative;max-width:70%}.hero button{color:#064736;background:#e2feb4}.red{color:#a41d37}.pill{background:#ebf6d7;color:#35651f;border-radius:20px;padding:4px 11px;font-size:14px}input,form select{width:100%;margin:5px 0 12px}form{max-width:760px}progress{width:100%;accent-color:#05835e}#help{position:fixed;right:14px;bottom:16px;border-radius:30px;box-shadow:0 6px 20px #0002}dialog{border:0;border-radius:18px;color:inherit;width:min(420px,94%)}footer{padding:25px 0 90px}pre{overflow:auto}#msg{background:#fff5db;padding:8px}#msg:empty{display:none}@media(max-width:650px){.hero section{max-width:100%}.hero svg{display:none}main{padding:12px}article{padding:15px}}
+</style>
+<header><strong>🌱 Farmeasy</strong><div class="line"><select aria-label="Role" id="role" onchange="role=this.value;go(0)"><option>Manager</option><option>Farmer</option></select><button onclick="ta=!ta;render()">தமிழ் / EN</button></div></header>
+<main><nav id="nav"></nav><div id="msg" role="status"></div><div id="view"></div><footer>Version 3 · Shared local demo · B21 · Data stays in this browser<br><button onclick="backup()">Export JSON</button> <button onclick="if(confirm('Replace all local records with the example?')){s=demo();save('Demo reset');go(0)}">Reset demo</button></footer></main>
+<button class="primary" id="help" onclick="guide()">🌱 Help</button><dialog id="box"></dialog>
+<script>
+function price(f,d){
+ const low=Math.max(f.min,f.cost+f.pack+f.margin),high=d.cap-f.ship;
+ return {low,high,p:Math.floor((low+high)/2),gap:Math.max(0,low-high)}
+}
+function active(s,k,id){return s.orders.filter(o=>o[k]===id&&o.stage!=='Released')}
+function left(s,x,k){return x.qty-active(s,k,x.id).reduce((a,o)=>a+o.qty,0)}
+function key(x){return String(x).normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()}
+function timing(f,d){
+ if(f.date>d.date)return 'Late';
+ if(f.expires&&f.expires<d.date)return 'Shelf life';
+ if(f.sow&&f.days){
+ const first=Date.parse(f.sow)+f.days*86400000;
+ if(!Number.isFinite(first)||first>Date.parse(f.date))return 'Growing time'
+ }
+ return ''
+}
+function match(s,f,d){
+ const t=price(f,d),q=Math.min(left(s,f,'farm'),left(s,d,'need'));
+ const reason=key(f.crop)!==key(d.crop)?'Crop':f.grade!==d.grade?'Grade':key(f.area)!==key(d.area)?'Area':timing(f,d)?timing(f,d):q<=0?'Fully reserved':t.gap?'Price gap':'';
+ return {...t,q,reason}
+}
+function propose(s,f,d,q,p){
+ const t=match(s,f,d);
+ if(t.reason||!Number.isSafeInteger(q)||q<1||q>t.q||!Number.isSafeInteger(p)||p<t.low||p>t.high)return false;
+ s.orders.push({id:s.next++,farm:f.id,need:d.id,qty:q,p,ship:f.ship,stage:'Offered',rev:1,until:Date.now()+86400000});return true
+}
+function act(s,o,role,action,v,qty){
+ if(!o||o.rev!==v||!['Manager','Farmer'].includes(role))return false;
+ if(o.cancel){
+ if(role===o.cancel||!['agreeCancel','keep'].includes(action))return false;
+ if(action==='agreeCancel')o.stage='Released';
+ delete o.cancel;o.rev++;return true
+ }
+ if(action==='requestCancel'&&['Confirmed','Planned','Growing'].includes(o.stage)){o.cancel=role;o.rev++;return true}
+ const f=s.farms.find(a=>a.id===o.farm),d=s.needs.find(a=>a.id===o.need),t=price(f,d);
+ const map={Offered:['Manager','Confirmed'],Counter:['Farmer','Confirmed'],Confirmed:['Farmer','Planned'],Planned:['Farmer','Growing'],Growing:['Farmer','Harvested'],Harvested:['Farmer','Dispatched'],Dispatched:['Manager','Received'],Received:['Manager','Completed']};
+ let a=map[o.stage];if(!a)return false;
+ if(action==='release'&&['Offered','Counter'].includes(o.stage))o.stage='Released';
+ else if(role!==a[0])return false;
+ else if(action==='counter'&&o.stage==='Offered'&&Number.isSafeInteger(qty)&&qty>=t.low&&qty<=t.high){o.p=qty;o.stage='Counter'}
+ else if(action==='harvest'&&o.stage==='Growing'&&Number.isSafeInteger(qty)&&qty>=0&&qty<=1000000){
+ f.qty+=qty-o.qty;o.qty=Math.min(o.qty,qty);o.stage=o.qty?'Harvested':'Released';o.actual=qty
+ }else if(action==='log'&&o.stage==='Received'&&Array.isArray(qty)&&qty.length===2&&qty.every(n=>Number.isSafeInteger(n)&&n>=0)&&qty[0]+qty[1]<=o.qty){
+ o.used=qty[0];o.waste=qty[1];o.stock=o.qty-o.used-o.waste;o.stage='Completed'
+ }else if(action==='advance'&&!['Growing','Received'].includes(o.stage))o.stage=a[1];else return false;
+ o.rev++;return true
+}
+function predict(rows,x){
+ const n=rows.length,m=rows.reduce((a,b)=>a+b[0],0)/n,y=rows.reduce((a,b)=>a+b[1],0)/n;
+ const slope=rows.reduce((a,b)=>a+(b[0]-m)*(b[1]-y),0)/(1+rows.reduce((a,b)=>a+(b[0]-m)**2,0));
+ return Math.max(0,y+slope*(x-m))
+}
+function bench(){
+ const stats=[];
+ for(const shift of [0,-12]){
+ const data=Array.from({length:84},(_,i)=>{const x=30+(i*7%11)+i%7;return [x,4+1.25*x+((i*13)%9-4)*0.5+(i>=56?shift:0)]});
+ const train=data.slice(0,56);
+ stats.push(['weekday','ridge'].map(method=>{
+ const e=data.slice(56).map(([x,y],i)=>y-(method==='ridge'?predict(train,x):train.filter((_,j)=>j%7===i%7).reduce((a,b)=>a+b[1],0)/8));
+ return [e.reduce((a,b)=>a+Math.abs(b),0)/28,Math.sqrt(e.reduce((a,b)=>a+b*b,0)/28),e.reduce((a,b)=>a-b,0)/28]
+ }))
+ }
+ return stats
+}
+function demo(){
+ const common={crop:'Tomato',grade:'A',area:'Coimbatore'};
+ return {next:5,farms:[{...common,id:1,name:'Marudham Farm',expires:'2027-02-17',date:'2027-02-14',qty:500,cost:1800,pack:200,margin:400,min:2400,ship:200},{...common,id:2,name:'River Farm',expires:'2027-02-16',date:'2027-02-15',qty:200,cost:2000,pack:100,margin:400,min:2500,ship:150}],needs:[{...common,id:3,name:'Campus kitchen',date:'2027-02-15',qty:500,cap:3000},{...common,id:4,name:'Garden canteen',date:'2027-02-16',qty:100,cap:3100}],orders:[],history:[]}
+}
+function experiment(){
+ const results=[];
+ for(const [initial,actual] of [[300,300],[500,300],[500,500],[500,600]])for(const cap of [2500,3000])for(const plan of ['A','B','C']){
+ const s=demo(),[f,g]=s.farms,[d,b]=s.needs;d.cap=cap;f.qty=initial;
+ const book=(farm,need,q)=>{const t=match(s,farm,need);return q>0&&propose(s,farm,need,q,t.p)&&act(s,s.orders.at(-1),'Manager','advance',1)};
+ if(book(f,d,initial)){if(plan!=='A')book(g,d,500-initial);const o=s.orders[0];act(s,o,'Farmer','advance',2);act(s,o,'Farmer','advance',3);act(s,o,'Farmer','harvest',4,actual)}
+ if(plan==='C'&&s.orders.length){book(g,d,Math.min(200,left(s,d,'need')));book(f,b,Math.min(100,left(s,f,'farm')))}
+ results.push([initial,actual,cap,plan,500-left(s,d,'need'),100-left(s,b,'need'),s.orders.reduce((a,o)=>a+o.qty*(o.p+o.ship),0)/100])
+ }
+ return results
+}
+let s=demo(),role='Manager',page=0,ta=false;const el=id=>document.getElementById(id),rs=p=>'₹'+(p/100).toFixed(2),tx=(a,b)=>ta?b:a;
+try{s=JSON.parse(localStorage.getItem('farmeasyB21v3'))||demo()}catch{}
+function safe(a){return String(a).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function save(note){s.history.unshift(new Date().toLocaleString()+' · '+role+' · '+note);try{localStorage.setItem('farmeasyB21v3',JSON.stringify(s))}catch{alert('Storage unavailable. Export before leaving.')}}
+function go(i){page=i;el('msg').textContent='';render()}
+function btn(label,js,c=''){return '<button class="'+c+'" onclick="'+js+'">'+label+'</button>'}
+const find=(a,id)=>a.find(x=>x.id===id),sum=(a,fn)=>a.reduce((n,o)=>n+fn(o),0);
+function field(name,label,val='',type='text',min=0){return '<label>'+label+'<input required name="'+name+'" type="'+type+'" value="'+safe(val)+'" '+(type==='number'?'min="'+min+'" step="'+(['qty','people','stock','covered'].includes(name)?1:0.01)+'" max="1000000"':'maxlength="64"')+'></label>'}
+function stress(){
+return [-12,-6,0,6,12].map(shift=>{let rows=[];for(let j=0;j<9;j++){
+let data=Array.from({length:84},(_,i)=>{let x=30+(i*7%11)+i%7;return [x,4+1.25*x+((i*13+j)%9-4)*0.5+(i>=56?shift:0)]});
+let tr=data.slice(0,56);rows.push(data.slice(56).map(([x,y],i)=>[tr.filter((_,k)=>k%7===i%7).reduce((a,b)=>a+b[1],0)/8-y,predict(tr,x)-y]))}
+return [shift,...[0,1].map(k=>{let r=rows.flat().map(x=>x[k]);return [r.reduce((a,b)=>a+Math.abs(b),0)/r.length,r.reduce((a,b)=>a+(b<0?-2*b:b),0)/r.length]})]})}
+
+function termsStudy(){
+ const rows=[];
+ for(const cap of [2500,2600,2800,3000,3200])for(const ship of [100,200,400]){
+ const s=demo(),f=s.farms[0],d=s.needs[0];f.ship=ship;d.cap=cap;
+ const t=price(f,d);
+ rows.push([cap/100,ship/100,t.gap/100,...(t.gap?[null,null,null]:[t.p/100,(t.p-f.cost-f.pack)*5,(t.p+ship)*5])])
+ }
+ return rows
+}
+function expireHolds(state,now){
+ let n=0;for(const o of state.orders)if(['Offered','Counter'].includes(o.stage)&&o.until<=now){o.stage='Released';o.reason='Hold expired';o.rev++;n++}return n
+}
+function received(state,o,who,rev,kg,reason){
+ if(!o||o.stage!=='Dispatched'||who!=='Manager'||rev!==o.rev||!Number.isSafeInteger(kg)||kg<0||kg>o.qty||kg<o.qty&&!String(reason||'').trim())return false;
+ const f=state.farms.find(x=>x.id===o.farm);
+ o.rejected=o.qty-kg;o.reason=String(reason||'').trim().slice(0,140);f.qty-=o.rejected;
+ o.qty=kg;o.stage=kg?'Received':'Released';o.rev++;return true
+}
+function quote(form){
+ const [cost,pack,margin,min,ship,cap,qty,market]=['cost','pack','margin','min','ship','cap','qty','market'].map(k=>Number(form[k]));
+ const t=price({cost:Math.round(cost*100),pack:Math.round(pack*100),margin:Math.round(margin*100),min:Math.round(min*100),ship:Math.round(ship*100)},{cap:Math.round(cap*100)});
+ return (t.gap?'<p class="red">No deal. Gap '+rs(t.gap)+'/kg · '+rs(t.gap*qty)+' for this lot.</p>':'<p>Gross range '+rs(t.low)+' – '+rs(t.high)+'/kg</p><strong>'+rs(t.p)+'/kg</strong><p>Grower gross '+rs(t.p*qty)+' · estimated profit '+rs((t.p-Math.round(cost*100)-Math.round(pack*100))*qty)+'</p><p>Delivered '+rs((t.p+Math.round(ship*100))*qty)+' · headroom '+rs((t.high-t.p)*qty)+'</p>')+(market>0?'<p>Manual benchmark '+rs(market)+'/kg · '+safe(form.source)+' · '+safe(form.observed)+'. Check grade and trade level. This is not a live price.</p>':'No market reference entered.')
+}
+function calculator(){
+ return '<article><h2>'+tx('Try a price before committing','விலை கணக்கீடு')+'</h2><p>Costs in ₹/kg. The starting terms are illustrative. No order is placed.</p><form onsubmit="event.preventDefault();const a=Object.fromEntries(new FormData(this));if(+a.market>0&&(!a.source.trim()||!a.observed))return alert(\'Enter a source and observation date.\');el(\'estimate\').innerHTML=quote(a)"><div class="grid">'+[['cost','Production',18],['pack','Packing',2],['margin','Required profit',4],['min','Gross farmer minimum',24],['ship','Buyer freight',2],['cap','Delivered budget',30],['qty','Quantity kg',500],['market','Optional quote ₹/quintal (0 skips)',0]].map(([k,l,n])=>field(k,l,n,'number',k==='qty'?1:0)).join('')+'<label>Market, crop and grade<input name="source" maxlength="90"></label><label>Quote date<input name="observed" type="date"></label></div><button class="primary">Compare terms</button></form><div aria-live="polite" id="estimate"></div></article>'
+}
+function records(){
+ let rows=s.orders.filter(o=>o.stage!=='Released').slice().sort((a,b)=>find(s.needs,a.need).date.localeCompare(find(s.needs,b.need).date));
+ return '<h2>Delivery and kitchen ledger</h2><div class="grid">'+rows.map(o=>{
+ const f=find(s.farms,o.farm),d=find(s.needs,o.need);
+ return '<article><small>'+d.date+' · #'+o.id+' · '+o.stage+'</small><h3>'+safe(f.crop)+' · '+o.qty+' kg</h3>'+safe(f.name)+' → '+safe(d.name)+'<p>Gross '+rs(o.p*o.qty)+' · estimated grower profit '+rs((o.p-f.cost-f.pack)*o.qty)+' · delivered '+rs((o.p+o.ship)*o.qty)+'</p>'+(o.stock!==undefined?'Used '+o.used+' kg · stored '+o.stock+' kg · discarded '+o.waste+' kg':'Receipt or usage not yet logged')+'</article>'
+ }).join('')+'</div>'+(rows.length?'':'No active orders yet.')+'<h3>Rejected quantities</h3>'+ (s.orders.filter(o=>o.rejected).map(o=>'<p>#'+o.id+' · '+o.rejected+' kg excluded from available supply · '+safe(o.reason)+'</p>').join('')||'No rejections recorded.')
+}
+
+function clearOld(){const n=expireHolds(s,Date.now());if(n){save(n+' offer(s) expired');el('msg').textContent='Expired holds released. Check quantities again.'}return n}
+function render(){
+clearOld();
+const mgr=role==='Manager',open=sum(s.needs,d=>left(s,d,'need')),free=sum(s.farms,f=>left(s,f,'farm')),live=s.orders.filter(o=>!['Offered','Counter','Released'].includes(o.stage)),total=sum(live,o=>o.qty*(o.p+o.ship));
+const labels=ta?['முகப்பு',mgr?'தேவை பதிவு':'விளைச்சல் பதிவு','பொருத்தங்கள்','ஆர்டர்கள்','திட்டம்','ஆய்வு']:['Overview',mgr?'Post demand':'List crop','Matches','Orders','Meal planner','Research'];
+labels.push(tx('Price lab','விலை'),tx('Ledger','பதிவேடு'));el('nav').innerHTML=labels.map((t,i)=>btn(t,'go('+i+')',page===i?'on':'')).join('');
+let v='';
+if(page===0){
+v='<div class="hero"><svg viewBox="0 0 300 220"><circle cx="198" cy="75" r="48" fill="#ffdb89"/><path d="M0 160Q115 30 300 155V220H0" fill="#a7d263"/><path d="M0 220Q120 130 300 100V220" fill="#72aa59"/><path stroke="#dfeda1" stroke-width="8" fill="none" d="M80 230Q175 140 300 127M160 230Q220 160 300 155M235 230L300 184"/></svg><section>COIMBATORE · LOCAL DEMO<h1>'+ (mgr?tx('Plan meals. Secure the harvest.','உணவுத் தேவையைத் திட்டமிடுங்கள்.'):tx('Find a buyer before planting.','விதைக்கும் முன் வாங்குபவரைக் கண்டறியுங்கள்.'))+'</h1>'+btn(labels[1],'go(1)')+' '+btn(labels[2],'go(2)')+'</section></div><div class="grid">'+[['Unreserved demand',open+' kg'],['Available capacity',free+' kg'],[mgr?'Agreed delivered value':'Agreed gross sales',rs(mgr?total:sum(live,o=>o.qty*o.p))]].map(([label,n])=>'<article><small>'+label+'</small><strong>'+n+'</strong></article>').join('')+'</div><h2>'+tx('Booking board','முன்பதிவுகள்')+'</h2><div class="grid">'+(mgr?s.needs:s.farms).map(x=>{let k=mgr?'need':'farm',l=left(s,x,k),q=sum(active(s,k,x.id).filter(o=>live.includes(o)),o=>o.qty);return '<article><small>'+safe(x.name)+' · '+safe(x.area)+'</small><h3>'+safe(x.crop)+' · '+x.grade+' · '+x.date+'</h3><progress max="'+(x.qty||1)+'" value="'+q+'"></progress>'+q+' kg agreed · '+(x.qty-l-q)+' held · '+l+' open<p>'+rs(mgr?x.cap:x.min)+' / kg '+(mgr?'delivered cap':'stated minimum')+'</p>'+btn(labels[2],'go(2)')+'</article>'}).join('')+'</div><details><summary>Recent activity</summary>'+s.history.slice(0,50).map(h=>'<p>'+safe(h)+'</p>').join('')+'</details>'
+}
+if(page===1)v='<article><h2>'+labels[1]+'</h2><form onsubmit="add(event)"><div class="grid">'+field('name',tx('Organisation / farm','பெயர்'))+field('area',tx('Service area','இடம்'),'Coimbatore')+field('crop',tx('Crop','பயிர்'),'Tomato')+'<label>Grade<select name="grade"><option>A</option><option>B</option></select></label>'+field('qty',tx('Quantity (kg)','அளவு (கிலோ)'),500,'number',1)+field('date',mgr?tx('Delivery deadline','தேதி'):tx('Earliest delivery','தேதி'),'2027-02-15','date')+(mgr?'':field('expires','Usable through (inclusive)','2027-02-17','date')+'<label>Planned sowing (optional)<input type="date" name="sow"></label><label>Days to harvest (enter with sowing date)<input name="days" type="number" min="1" max="3650"></label>')+(mgr?field('cap',tx('Delivered ceiling ₹/kg','அதிகபட்ச விலை'),30,'number',0.01):[['cost','Production',18],['pack','Packing',2],['margin','Minimum profit',4],['min','Gross minimum',24],['ship','Buyer freight',2]].map(([k,l,n])=>field(k,l+' ₹/kg',n,'number')).join(''))+'</div><button class="primary">'+tx('Publish','பதிவு செய்')+'</button></form></article>';
+if(page===2){
+let cards=[],why={};for(const d of s.needs)for(const f of s.farms){let t=match(s,f,d);if(t.reason){why[t.reason]=(why[t.reason]||0)+1;if(t.reason!=='Price gap')continue}
+cards.push([t.p+f.ship,'<article><span class="pill">'+t.q+' kg · '+safe(f.crop)+' '+safe(f.grade)+'</span><h3>'+safe(f.name)+' → '+safe(d.name)+'</h3><p>'+safe(f.area)+' · '+f.date+' by '+d.date+' · '+(f.expires?'usable through '+f.expires:'expiry unknown')+'</p>'+(t.gap?'<p class="red">Gap '+rs(t.gap)+'/kg. Revise terms before offering.</p>':'<strong>'+rs(t.p+f.ship)+'</strong> delivered / kg<p>Grower '+rs(t.p)+' + freight '+rs(f.ship)+'</p><details><summary>Why this price?</summary>Gross range '+rs(t.low)+' to '+rs(t.high)+'. Midpoint rounded down to one paisa. Estimated profit '+rs(t.p-f.cost-f.pack)+'/kg. No live quote.</details><br>'+ (mgr?'Switch to Farmer to propose.':btn(tx('Make offer','விலை முன்மொழி'),'offer('+f.id+','+d.id+')','primary')))+'</article>'])}
+v='<h2>'+labels[2]+'</h2>The lot must stay usable through the kitchen date. Grow times are farmer estimates. Offers are held for 24 hours. Lowest delivered midpoint first · '+(Object.entries(why).map(([k,n])=>k+' ('+n+')').join(', ')||'All pairs eligible')+'<div class="grid">'+cards.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')+'</div>'+(!cards.length?'No eligible pairs. Check grades, dates, area and held amounts.':'')
+}
+if(page===3)v='<h2>'+labels[3]+'</h2><div class="grid">'+(s.orders.slice().reverse().map(o=>{
+let f=find(s.farms,o.farm),d=find(s.needs,o.need),mgrNext=['Offered','Dispatched','Received'].includes(o.stage),pending=['Offered','Counter'].includes(o.stage),action={Offered:'Accept',Counter:'Accept counter',Confirmed:'Plan crop',Planned:'Start growing',Growing:'Enter harvest',Harvested:'Dispatch',Dispatched:'Receive',Received:'Log usage'}[o.stage],run=a=>'change('+o.id+','+o.rev+',\''+a+'\')';
+return '<article><small>#'+o.id+' · '+safe(f.name)+' → '+safe(d.name)+'</small><h3>'+o.qty+' kg '+safe(f.crop)+' · '+o.stage+'</h3>'+(pending?'<small>Held until '+new Date(o.until).toLocaleString()+'</small>':'')+(o.rejected?'<p class="red">'+o.rejected+' kg rejected · '+safe(o.reason)+'</p>':'')+'<p>Grower '+rs(o.p)+'/kg · delivered '+rs(o.p+o.ship)+'/kg<br>Buyer total '+rs((o.p+o.ship)*o.qty)+' · due '+d.date+'</p><div class="line">'+(o.cancel?(o.cancel===role?'Cancellation awaiting other party':btn('Agree to cancel',run('agreeCancel'))+btn('Keep order',run('keep'))):(action?(mgrNext===mgr?btn(action,run('advance'),'primary')+(o.stage==='Offered'?btn('Counter',run('counter')):''):'Waiting for '+(mgrNext?'manager':'farmer')):'')+(['Confirmed','Planned','Growing'].includes(o.stage)?btn('Request cancellation',run('requestCancel')):''))+(pending?btn('Decline',run('release')):'')+'</div>'+(o.actual!==undefined?'Harvest '+o.actual+' kg · '+btn('Find alternatives','go(2)'):'')+(o.stock!==undefined?'<p>Used '+o.used+' · discarded '+o.waste+' · stored '+o.stock+' kg</p>':'')+'</article>'
+}).join('')||'No bookings yet. Switch to Farmer and open Matches.')+'</div>';
+if(page===4)v='<article><h2>Kitchen demand</h2><form onsubmit="plan(event)">'+field('people','Expected diners',4000,'number',1)+field('grams','Raw grams per diner',125,'number',1)+field('stock','Usable stock kg',0,'number')+field('covered','Already covered kg',0,'number')+'<button>Calculate</button></form><p id="calc"></p><hr><h3>Local forecast</h3><p>Enter comparable past meals as diners,kg used. One per line. Use the last observation for a quick error check.</p><textarea id="rows" aria-label="Meal history" rows="5" style="width:100%">3500,440\n3800,475\n3900,493\n4000,502\n4200,521</textarea>'+btn('Fit model','forecast()')+'<p id="pred"></p></article>';
+if(page===5)v='<article><h2>Method and repeatable tests</h2><p>Core regression checks passed: '+runChecks()+' / 50</p><p>All figures are synthetic. A uses one farm, B permits an initial split and C reopens the difference at harvest. All respect the same price limits. These tests measure allocations, not receipts.</p><pre>Initial | Actual | Cap (paise) | Plan | Primary kg | Other kg | ₹\n'+experiment().map(a=>a.join('  |  ')).join('\n')+'</pre><h3>Forecast error · kg</h3>'+bench().map((a,i)=>'<p>'+(i?'12 kg reduction':'Stable')+' · MAE weekday '+a[0][0].toFixed(2)+' · ridge '+a[1][0].toFixed(2)+'</p>').join('')+'</article>';
+if(page===6)v=calculator();
+if(page===7)v=records();
+if(page===5)v+='<article><h3>Farmer and buyer sensitivity · 500 kg</h3><pre>Cap | Freight | Gap | Gross/kg | Profit | Buyer cost\n'+termsStudy().map(a=>a.map(x=>x===null?'—':x).join(' | ')).join('\n')+'</pre><h3>9-phase stress test · kg</h3><pre>Shift | Weekday MAE, loss | Ridge MAE, loss\n'+stress().map(([i,a,b])=>i+' | '+a.map(v=>v.toFixed(2)).join(', ')+' | '+b.map(v=>v.toFixed(2)).join(', ')).join('\n')+'</pre></article>';
+el('view').innerHTML=v
+}
+
+
+function add(e){
+ e.preventDefault();const a=Object.fromEntries(new FormData(e.target));for(const k of Object.keys(a))a[k]=a[k].trim();if(!a.name||!a.area||!a.crop)return alert('Fill all fields');
+ if(role==='Farmer'){
+ if(a.expires<a.date)return alert('The lot expires before the first delivery date.');
+ if(Boolean(a.sow)!==Boolean(a.days))return alert('Supply both planning fields or leave both blank.');
+ a.days=Number(a.days);
+ if(timing(a,a))return alert('Planned harvest falls after the first delivery date.');
+ }
+ a.id=s.next++;a.qty=Number(a.qty);for(const k of ['cost','min','margin','ship','pack','cap'])if(k in a)a[k]=Math.round(100*Number(a[k]));
+ (role==='Manager'?s.needs:s.farms).push(a);save('Published '+a.crop+' '+a.qty+' kg');go(2)
+}
+function offer(i,j){if(clearOld()){render();return}
+ const f=find(s.farms,i),d=find(s.needs,j),t=match(s,f,d),q=prompt('Offer kg',t.q);if(!q||!q.trim())return;
+ const p=prompt('Grower price ₹/kg',t.p/100);if(!p||!p.trim())return;
+ if(!propose(s,f,d,+q,Math.round(100*p)))return alert('Check capacity, whole kg and feasible price range.');
+ save('Held '+Number(q)+' kg for '+d.name);go(3)
+}
+function change(i,v,a){if(clearOld()){render();return}
+ const o=find(s.orders,i);let q;
+ if(a==='advance'&&o.stage==='Dispatched'){
+ const raw=prompt('Accepted kg (any rejected kg reopen demand)',o.qty);if(raw===null||!raw.trim())return;
+ const reason=+raw<o.qty?prompt('Reason for excluding returned stock'):'';
+ if(!received(s,o,role,v,+raw,reason))return alert('Check amount, reason and order revision.');
+ save('#'+i+' accepted '+o.qty+' kg, rejected '+o.rejected+' kg');render();return
+ }
+ if(a==='counter'){let n=prompt('Gross counteroffer ₹ per kg',o.p/100);if(!n||!n.trim())return;q=Math.round(n*100)}
+ if(a==='advance'&&o.stage==='Growing'){a='harvest';let n=prompt('Actual kg for this commitment. Excess returns to Matches. Shortfall reopens.',o.qty);if(!n||!n.trim())return;q=+n}
+ if(a==='advance'&&o.stage==='Received'){a='log';let u=prompt('Used kg',o.qty);if(!u||!u.trim())return;let w=prompt('Discarded kg',0);if(!w||!w.trim())return;q=[+u,+w]}
+ if(!act(s,o,role,a,v,q))return alert('Check price, amounts or current order stage.');save('#'+i+' '+o.stage+' · '+a+' · '+o.qty+' kg · '+rs(o.p));render()
+}
+function plan(e){e.preventDefault();let a=Object.fromEntries(new FormData(e.target)),q=Math.max(0,Math.ceil(a.people*a.grams/1000-a.stock-a.covered));el('calc').innerHTML=q+' kg needed. '+(q?btn('Review request','draft('+q+')'):'No purchase needed.')}
+function draft(q){role='Manager';el('role').value=role;go(1);document.querySelector('[name=qty]').value=q}
+function forecast(){let a=el('rows').value.trim().split('\n').map(x=>x.split(',').map(Number));if(a.length<4||a.some(r=>r.length!==2||r.some(n=>!Number.isFinite(n)||n<=0))){
+ const x=Number(document.querySelector('[name=people]').value),g=Number(document.querySelector('[name=grams]').value);
+ el('pred').textContent=x>0&&g>0?'Menu fallback: '+Math.ceil(x*g/1000)+' kg before stock. Enter at least four valid history pairs to fit a model.':'Enter positive diners and portion size.';return
+ }let last=a.at(-1),x=Number(document.querySelector('[name=people]').value);el('pred').textContent='Estimated raw demand '+predict(a.map(([p,y])=>[p/100,y]),x/100).toFixed(1)+' kg · last held-out absolute error '+Math.abs(predict(a.slice(0,-1).map(([p,y])=>[p/100,y]),last[0]/100)-last[1]).toFixed(1)+' kg. Review before ordering.'}
+function runChecks(){const s=demo(),[f,g]=s.farms,[d,b]=s.needs;let count=0;function check(x){if(!x)throw Error('Failed '+(count+1));count++}
+check(price(f,d).p===2600);check(price(f,{...d,cap:2500}).gap===100);
+for(const [k,v] of [['date','2027-02-16'],['grade','B'],['area','Erode'],['crop','Onion']])check(!!match(s,{...f,[k]:v},d).reason);
+check(!propose(s,f,d,501,2600));check(!propose(s,f,d,500,2801));check(propose(s,f,d,500,2600));check(!propose(s,g,d,1,2600));let o=s.orders[0];
+check(!act(s,o,'Farmer','advance',1));check(act(s,o,'Manager','counter',1,2500));check(!act(s,o,'Farmer','advance',1));check(act(s,o,'Farmer','advance',2));check(act(s,o,'Farmer','advance',3));check(act(s,o,'Farmer','advance',4));check(act(s,o,'Farmer','harvest',5,600));check(left(s,f,'farm')===100);check(propose(s,f,b,100,2600));check(act(s,s.orders[1],'Manager','release',1));check(left(s,f,'farm')===100);check(act(s,o,'Farmer','advance',6));check(act(s,o,'Manager','advance',7));check(!act(s,o,'Manager','log',8,[490,11]));check(act(s,o,'Manager','log',8,[450,20]));check(o.stock===30);
+for(let [a,h,c,p,q,u,cost] of experiment()){check(c===2500?q===0&&u===0&&cost===0:q===(h===300&&p!=='C'&&(a===500||p==='A')?300:500)&&u===(h===600&&p==='C'?100:0))}
+return count}
+function guide(){let b=el('box');b.innerHTML='<h2>🌱 Guided help</h2><p>'+(role==='Manager'?'Post a requirement. Switch to Farmer to offer. Return to Orders as Manager to approve or counter.':'Open Matches and choose an eligible request. After approval, record the actual harvest in Orders.')+'</p><p>Price = midpoint between minimum gross receipt and buyer cap less freight. Open Matches to reallocate a shortage or surplus.</p>'+btn('See matches',"go(2);el('box').close()")+' '+btn('Close',"el('box').close()");b.showModal()}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='farmeasy.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+render()
+</script></html>
