@@ -559,7 +559,7 @@ function growRun(e){
  e.preventDefault()
  const a=Object.fromEntries(new FormData(e.target)),box=el('advice')
  try{
- const rows=rankCrops(s,a,dayIST())
+ clearOld();const rows=rankCrops(s,a,dayIST())
  box.innerHTML='<span class="pill">'+(a.past.split(/\r?\n/).some(line=>sampleHarvest().split('\n').includes(line.trim()))?'Synthetic training data':'Edited history · verify all examples')+'</span><h3>'+(rows[0].qty?cropName(rows[0].i)+' · '+rows[0].qty+' kg to investigate':'No new planting fits the current requests')+'</h3>'+table(['Crop','Gap kg','Ready by','Plot kg','Potential kg','Decision'],rows.map(r=>[cropName(r.i),r.gap,r.ready||'—',r.capacity??'—',r.qty,r.reason]))+btn('Review matches','go(2)')
  }catch(err){box.textContent=err.message}
 }
@@ -603,6 +603,16 @@ function useMeals(i){
  el('rows').value=g.map(m=>m.diners+','+m.raw).join('\n');el('feedback').textContent='';el('calc').textContent=''
  el('historySource').textContent=g[0].kitchen+' · '+g[0].slot+' · '+cropName(+g[0].item)+' · '+g.length+' saved meals'
  forecast();el('pred').scrollIntoView({block:'center'})
+}
+function pilot(){
+ return '<article class="rates"><h2>Matched field comparison</h2><p>Use measured figures for equal accepted weight, grade, location and time window. Include packing and delivery in the appropriate costs. Calculations are descriptive, not proof of impact.</p><form onsubmit="comparePilot(event)" oninput="el(&quot;measured&quot;).textContent=String()">'+field('kg','Accepted kg per comparison','','number',0.01)+'<div class="grid">'+['Previous supplier arrangement','Farmeasy pilot'].map((label,i)=>'<div><h3>'+label+'</h3>'+field('farm'+i,'Grower receipts ₹','','number')+field('cost'+i,'Total grower costs ₹','','number')+field('paid'+i,'Kitchen delivered cost ₹','','number')+field('waste'+i,'Discarded kg','','number')+'</div>').join('')+'</div><button>Compare observations</button></form><div id="measured" role="status"></div></article>'
+}
+function comparePilot(e){
+ e.preventDefault()
+ const a=Object.fromEntries(new FormData(e.target)),kg=+a.kg
+ if(+a.waste0>kg||+a.waste1>kg){el('measured').textContent='Discarded weight cannot exceed accepted weight.';return}
+ const delta=(a.farm1-a.cost1)-(a.farm0-a.cost0)
+ el('measured').textContent='Grower profit change '+rs(Math.round(delta*100))+' · Kitchen savings '+rs(Math.round((a.paid0-a.paid1)*100))+' · Waste reduction '+(100*(a.waste0-a.waste1)/kg).toFixed(2)+' percentage points. Negative values indicate deterioration.'
 }
 function evaluation(){
  const rows=mealGroups().filter(g=>g.length>=4).map(g=>{
@@ -650,7 +660,7 @@ if(page===8)v=locations()
 if(page===9)v=toolbox(labels)
 if(page===10)v=growPage()
 if(page===4)v+=mealHistory()
-if(page===5)v=evaluation()+v
+if(page===5)v=evaluation()+pilot()+v
 const links=page===1?(mgr?[4,6]:[10,6]):page===2?[6]:page===3?[7]:[4,5,6,7,10].includes(page)?[9]:[]
 if(links.length)v='<div class="actions shortcuts">'+links.map(i=>btn(labels[i]+ico('arrow'),'go('+i+')')).join('')+'</div>'+v
 if(page===6)v=ratePanel()+v
@@ -694,6 +704,7 @@ function forecast(){if(document.querySelector('[name=people]').value<=0){el('pre
  el('pred').textContent=x>0&&g>0?'Menu fallback: '+Math.ceil(x*g/1000)+' kg before stock. Enter at least four valid history pairs to fit a model.':'Enter positive diners and portion size.';return
  }let last=a.at(-1),x=Number(document.querySelector('[name=people]').value);el('pred').textContent='Estimated raw demand '+predict(a.map(([p,y])=>[p/100,y]),x/100).toFixed(1)+' kg · last held-out absolute error '+Math.abs(predict(a.slice(0,-1).map(([p,y])=>[p/100,y]),last[0]/100)-last[1]).toFixed(1)+' kg. Review before ordering.'
 const pred=el('pred'),kg=predict(a.map(([p,y])=>[p/100,y]),x/100)
+if(x<Math.min(...a.map(r=>r[0]))||x>Math.max(...a.map(r=>r[0]))){pred.textContent+=' Outside historical diner range. Use the portion calculator instead.';return}
 if(pred.dataset&&x>0&&kg>0&&Number.isFinite(kg)){pred.dataset.kg=String(Math.round(kg*10)/10);pred.insertAdjacentHTML('beforeend','<br>'+btn(tx('Calculate from forecast','கணிப்பிலிருந்து கணக்கிடு'),'forecastDraft()','primary'))}
 }
 function runChecks(){const s=demo(),[f,g]=s.farms,[d,b]=s.needs;let count=0;function check(x){if(!x)throw Error('Failed '+(count+1));count++}
