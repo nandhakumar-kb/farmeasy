@@ -284,6 +284,8 @@ function setMode(id,on){
  try{localStorage.setItem('farmeasyLanguage',ta?'ta':'en')}catch{}
  render()
  fields().forEach((x,i)=>{if(values[i]!==undefined)x.value=values[i]})
+ if(page===6&&fetched)drawRates()
+ if(page===4)el('historySource').textContent='Review retained history before forecasting.'
 }
 function go(i){page=i;el('msg').textContent='';render();globalThis.scrollTo?.(0,0)}
 function btn(label,js,c=''){return '<button class="'+c+'" onclick="'+js+'">'+label+'</button>'}
@@ -456,7 +458,7 @@ function locations(){
  return '<p>'+tx('Coimbatore · Illustrative coordinates for the ten sample profiles. Confirm addresses before arranging delivery.','கோயம்புத்தூர் · பத்து மாதிரி இடங்கள். விநியோகத்திற்கு முன் முகவரியை உறுதிப்படுத்தவும்.')+'</p><div class="split"><article><h3>'+tx('Farmers and managers','விவசாயிகள் மற்றும் மேலாளர்கள்')+'</h3><div class="geo"><small>↑ N</small>'+points.map(([lat,lon],i)=>'<button data-pin="'+i+'" aria-label="'+samples[i%5][i<5?0:1]+'" aria-pressed="'+(selectedPin===i)+'" style="left:'+((lon-76.83)/.27*100)+'%;top:'+((11.125-lat)/.22*100)+'%" onclick="locatePoint('+i+')">'+(i<5?'F':'M')+(1+i%5)+'</button>').join('')+'</div><small>F · '+tx('Farmers','விவசாயிகள்')+' &nbsp; M · '+tx('Managers','மேலாளர்கள்')+' · '+tx('Select a point for details','விவரங்களுக்கு இடத்தைத் தேர்ந்தெடுக்கவும்')+'</small></article><article id="place">'+siteDetails(selectedPin)+'</article></div><div class="grid">'+[0,1].map(k=>'<article><h3>'+[tx('Farmers','விவசாயிகள்'),tx('Managers','மேலாளர்கள்')][k]+'</h3>'+samples.map((p,j)=>'<button class="site" data-pin="'+(j+5*k)+'" aria-pressed="'+(selectedPin===j+5*k)+'" onclick="locatePoint('+(j+5*k)+');el(&quot;place&quot;).scrollIntoView({block:&quot;center&quot;})">'+(k?'M':'F')+(j+1)+' · '+p[k]+ico('pin')+'</button>').join('')+'</article>').join('')+'</div>'
 }
 function toolbox(labels){
- return '<div class="grid">'+[[4,'food','Estimate how much to buy after subtracting stock and confirmed supplies.','தேவையான கொள்முதல் அளவைக் கணக்கிடுங்கள்.'],[6,'price','Check whether grower costs, profit and delivery fit the kitchen budget.','விலை மற்றும் லாபத்தைச் சரிபார்க்கவும்.'],[7,'truck','Review agreed costs, deliveries, rejected quantities and waste.','ஆர்டர்கள் மற்றும் கழிவுகளைப் பார்க்கவும்.'],[5,'chart','Inspect the project’s simulated experiments and forecast accuracy.','மாதிரி ஆய்வு முடிவுகளைப் பார்க்கவும்.']].map(([i,ic,en,taText])=>'<article>'+bubble(ic)+'<h3>'+labels[i]+'</h3><p>'+tx(en,taText)+'</p>'+btn(labels[i]+ico('arrow'),'go('+i+')','primary')+'</article>').join('')+'</div>'
+ return '<div class="grid">'+[[10,'leaf','Compare harvest estimates with unfilled kitchen requests.','அறுவடையை தேவையுடன் ஒப்பிடுங்கள்.'],[4,'food','Estimate how much to buy after subtracting stock and confirmed supplies.','தேவையான கொள்முதல் அளவைக் கணக்கிடுங்கள்.'],[6,'price','Check whether grower costs, profit and delivery fit the kitchen budget.','விலை மற்றும் லாபத்தைச் சரிபார்க்கவும்.'],[7,'truck','Review agreed costs, deliveries, rejected quantities and waste.','ஆர்டர்கள் மற்றும் கழிவுகளைப் பார்க்கவும்.'],[5,'chart','Inspect the project’s simulated experiments and forecast accuracy.','மாதிரி ஆய்வு முடிவுகளைப் பார்க்கவும்.']].map(([i,ic,en,taText])=>'<article>'+bubble(ic)+'<h3>'+labels[i]+'</h3><p>'+tx(en,taText)+'</p>'+btn(labels[i]+ico('arrow'),'go('+i+')','primary')+'</article>').join('')+'</div>'
 }
 function orderStats(rows){
  const confirmed=rows.filter(o=>!['Offered','Counter'].includes(o.stage))
@@ -522,10 +524,103 @@ function forecastDraft(){
  const q=Math.max(0,Math.ceil(kg-f.stock.value-f.covered.value))
  el('calc').innerHTML='<b>'+q+' kg needed</b> · Forecast after stock and confirmed supply. '+(q?btn('Review request','draft('+q+','+f.ingredient.value+')'):'No purchase needed.')
 }
+const phLimits=[[6.5,7.5],[6,7],[6,7],[5.5,6.5],[6.5,7.5],[6.5,7.5]]
+function sampleHarvest(){
+ return crops.flatMap((c,i)=>[0,1,2,3].map(j=>[c,phLimits[i][0]+j*.3,[25,24,18,19,26,25][i]+j-1,[9000,5100,10500,11000,9500,6300][i]+j*120,[140,90,120,120,150,200][i]+j*2].join(','))).join('\n')
+}
+function estimateCrop(rows,ph,temp){
+ const nearest=rows.map(([p,t,y,d])=>({r:Math.hypot((p-ph)/0.5,(t-temp)/5),y,d})).sort((a,b)=>a.r-b.r).slice(0,3)
+ if(nearest.length<3||nearest[2].r>3)return null
+ const weights=nearest.map(x=>1/(.1+x.r))
+ return {yieldKg:Math.floor(sum(nearest.map((x,i)=>x.y*weights[i]),n=>n)/sum(weights,n=>n)),days:Math.max(...nearest.map(x=>x.d))}
+}
+function rankCrops(state,a,today){
+ const hist=a.past.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim()))
+ if(hist.some(row=>row.length!==5||!crops.some(c=>key(c)===key(row[0]))||row.some(x=>!x)||row.slice(1).some(x=>!Number.isFinite(+x))||+row[1]<0||+row[1]>14||+row[2]<-30||+row[2]>60||+row[3]<=0||+row[3]>100000||!Number.isInteger(+row[4])||+row[4]<1||+row[4]>3650))throw Error('Check each row. Use vegetable, pH, °C, saleable kg/acre, days to delivery.')
+ if(!a.area.trim()||!Number.isFinite(Date.parse(a.start))||a.start<today||a.start>'2099-12-31'||!(+a.land>0&&+a.land<=10000&&+a.ph>=0&&+a.ph<=14&&+a.temp>=-30&&+a.temp<=60))throw Error('Check the area, future planting date, acreage, pH and temperature.')
+ const requests=allocation(state)
+ return crops.map((c,i)=>{
+ const [low,high]=phLimits[i],eligible=requests.filter(({d,remaining})=>remaining>0&&key(d.crop)===key(c)&&key(d.area)===key(a.area)&&d.grade===a.grade&&d.date>=today)
+ const gap=sum(eligible,x=>x.remaining)
+ const result={i,gap,qty:0}
+ if(+a.ph<low||+a.ph>high)return {...result,reason:'Outside reference pH '+low+'–'+high}
+ const model=estimateCrop(hist.filter(x=>key(x[0])===key(c)).map(x=>x.slice(1).map(Number)),+a.ph,+a.temp)
+ if(!model)return {...result,reason:'Need 3 comparable harvests'}
+ const ready=new Date(Date.parse(a.start)+model.days*86400000).toISOString().slice(0,10)
+ const q=sum(eligible.filter(r=>r.d.date>=ready),x=>x.remaining)
+ const qty=Math.min(q,Math.floor(model.yieldKg*a.land))
+ return {...result,ready,qty,capacity:Math.floor(model.yieldKg*a.land),reason:!gap?'No open gap':!q?'Too late · source existing stock':!qty?'Below 1 kg':'Review buyer terms'}
+ }).sort((a,b)=>b.qty-a.qty||b.gap-a.gap)
+}
+function growPage(){
+ return '<article><h2>'+tx('Which crops could meet demand?','எந்தப் பயிர்கள் தேவையைப் பூர்த்தி செய்யும்?')+'</h2><p>Explore one plot at a time. Compare expected production with unfilled requests by grade, area and delivery date. Verify variety, water, season, soil, shelf life and price with a local agronomist and buyer before planting.</p><form id="growForm" oninput="el(&quot;advice&quot;).replaceChildren()" onsubmit="growRun(event)"><div class="grid">'+field('area','Service area','Coimbatore')+'<label>Grade<select name="grade"><option>A</option><option>B</option></select></label>'+field('land','Available acres',0.25,'number',0.01)+field('ph','Tested soil pH',6.5,'number')+field('temp','Expected season mean °C',24,'number',-30)+field('start','Proposed sowing date',dayIST(),'date')+'</div><details><summary>Training data · defaults are synthetic</summary><p>Replace all examples with local harvest records. One per line, using English vegetable name, soil pH, season mean °C, saleable kg per acre and days from planting to delivery. Use at least three comparable records per crop.</p><textarea name="past" rows="7" aria-label="Harvest history">'+sampleHarvest()+'</textarea></details><button>'+tx('Compare crops','பயிர்களை ஒப்பிடுக')+'</button></form><div id="advice" aria-live="polite"></div></article><article class="rates"><h3>Weather context · Coimbatore city</h3><p>Next seven days only. This does not predict the growing season. <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>'+btn('Check weather','localWeather()')+'<div id="weather" role="status"></div><details><summary>How the recommendation works</summary>Three nearest harvests by pH and seasonal temperature estimate saleable yield using inverse-distance weighting. We use the slowest of their delivery times and rank by kilograms of unmet demand reachable on this acreage. Each alternative uses the entire plot independently. Dates assume produce can be delivered by the deadline. No reservation or income guarantee. Soil references use <a href="https://www.agritech.tnau.ac.in/pdf/HORTICULTURE.pdf" target="_blank" rel="noopener">TNAU horticulture guidance</a> including small onion.</details></article>'
+}
+function growRun(e){
+ e.preventDefault()
+ const a=Object.fromEntries(new FormData(e.target)),box=el('advice')
+ try{
+ const rows=rankCrops(s,a,dayIST())
+ box.innerHTML='<span class="pill">'+(a.past.split(/\r?\n/).some(line=>sampleHarvest().split('\n').includes(line.trim()))?'Synthetic training data':'Edited history · verify all examples')+'</span><h3>'+(rows[0].qty?cropName(rows[0].i)+' · '+rows[0].qty+' kg to investigate':'No new planting fits the current requests')+'</h3>'+table(['Crop','Gap kg','Ready by','Plot kg','Potential kg','Decision'],rows.map(r=>[cropName(r.i),r.gap,r.ready||'—',r.capacity??'—',r.qty,r.reason]))+btn('Review matches','go(2)')
+ }catch(err){box.textContent=err.message}
+}
+async function localWeather(){
+ const box=el('weather');box.textContent='Checking forecast…'
+ try{
+ const d=(await requestJSON('https://api.open-meteo.com/v1/forecast?latitude=11&longitude=77&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata&forecast_days=7')).daily
+ if(d.time[0]!==dayIST()||d.time.length!==7||[d.temperature_2m_max,d.temperature_2m_min,d.precipitation_sum].some(x=>x.length!==7||!x.every(Number.isFinite)))throw Error()
+ box.textContent=d.time[0]+' – '+d.time[6]+' · '+Math.min(...d.temperature_2m_min)+' to '+Math.max(...d.temperature_2m_max)+' °C · '+sum(d.precipitation_sum,n=>n).toFixed(1)+' mm forecast precipitation'
+ }catch{box.textContent='Current weather unavailable. Check local conditions.'}
+}
+function mealHistory(){
+ return '<article class="rates"><h2>Kitchen observations</h2><p>Record one complete meal service per kitchen, vegetable and date. Combine all supplier lots. Use raw ingredient weight, excluding stored stock. Records stay on this device.</p><form onsubmit="logMeal(event)"><div class="grid">'+field('kitchen','Kitchen name')+field('day','Meal date',dayIST(),'date')+'<label>Service<select name="slot"><option>Breakfast</option><option>Lunch</option><option>Snack</option><option>Dinner</option></select></label><label>Ingredient<select name="item">'+crops.map((c,i)=>'<option value="'+i+'">'+cropName(i)+'</option>').join('')+'</select></label>'+field('diners','Diners served',null,'number',1).replace('value="null"','value=""')+field('raw','Raw kg used','','number',0.01)+field('discard','Raw kg discarded',0,'number')+'</div><button>Save meal</button></form><div id="observations" aria-live="polite">'+historyGroups()+'</div></article>'
+}
+function mealGroups(){
+ const map=new Map()
+ for(const m of s.meals||[]){
+ const k=JSON.stringify([key(m.kitchen),m.slot,m.item])
+ if(!map.has(k))map.set(k,[])
+ map.get(k).push(m)
+ }
+ return [...map.values()].map(g=>g.sort((a,b)=>a.day.localeCompare(b.day)))
+}
+function logMeal(e){
+ e.preventDefault()
+ const a=Object.fromEntries(new FormData(e.target));a.kitchen=a.kitchen.trim();a.diners=+a.diners;a.raw=+a.raw;a.discard=+a.discard
+ if(!a.kitchen||a.day>dayIST()||!Number.isSafeInteger(a.diners)||a.diners<1||!(a.raw>0&&a.discard>=0))return alert('Check kitchen, date, whole diners and weights.')
+ s.meals??=[]
+ if(s.meals.some(m=>key(m.kitchen)===key(a.kitchen)&&m.slot===a.slot&&m.day===a.day&&m.item===a.item))return alert('Already logged. Count each service once.')
+ s.meals.push(a);save('Meal logged · '+a.day);el('observations').innerHTML=historyGroups()
+}
+function historyGroups(){
+ return mealGroups().map((g,i)=>{
+ const a=g[0],waste=sum(g,m=>m.discard),used=sum(g,m=>m.raw)
+ return '<hr><b>'+safe(a.kitchen)+' · '+safe(a.slot)+' · '+cropName(+a.item)+'</b><p>'+g.length+' meals · '+used.toFixed(2)+' kg used · '+(100*waste/(used+waste)).toFixed(1)+'% discarded</p>'+(g.length>=4?btn('Forecast this series','useMeals('+i+')','primary'):'Need '+(4-g.length)+' more observations for a forecast.')
+ }).join('')||'<small>No saved meals yet.</small>'
+}
+function useMeals(i){
+ const g=mealGroups()[i]
+ document.querySelector('[name=ingredient]').value=g[0].item
+ el('rows').value=g.map(m=>m.diners+','+m.raw).join('\n');el('feedback').textContent='';el('calc').textContent=''
+ el('historySource').textContent=g[0].kitchen+' · '+g[0].slot+' · '+cropName(+g[0].item)+' · '+g.length+' saved meals'
+ forecast();el('pred').scrollIntoView({block:'center'})
+}
+function evaluation(){
+ const rows=mealGroups().filter(g=>g.length>=4).map(g=>{
+ let model=0,baseline=0
+ for(let i=3;i<g.length;i++){
+ const train=g.slice(0,i),actual=g[i]
+ model+=Math.abs(predict(train.map(m=>[m.diners/100,m.raw]),actual.diners/100)-actual.raw)
+ baseline+=Math.abs(sum(train,m=>m.raw)*actual.diners/sum(train,m=>m.diners)-actual.raw)
+ }
+ const n=g.length-3
+ return [safe(g[0].kitchen),safe(g[0].slot),cropName(+g[0].item),n,(model/n).toFixed(2),(baseline/n).toFixed(2)]
+ })
+ return '<article class="rates"><h2>Saved meal evaluation</h2><p>Each prediction uses earlier meals only. Compare mean absolute error in kilograms against historical kg per diner. Lower is better. Locally entered observations are unverified.</p>'+(rows.length?table(['Kitchen','Service','Vegetable','Tests','Model MAE','Per diner MAE'],rows):'At least four observations for the same kitchen, meal and vegetable are needed.')+'</article>'
+}
 function render(){syncModes();clearOld();toggleNav(false)
 const mgr=role==='Manager',open=sum(s.needs,d=>left(s,d,'need')),free=sum(s.farms,f=>left(s,f,'farm')),live=s.orders.filter(o=>!['Offered','Counter','Released'].includes(o.stage)),total=sum(live,o=>o.qty*(o.p+o.ship));
 const labels=ta?['முகப்பு',mgr?'தேவை பதிவு':'விளைச்சல் பதிவு','பொருத்தங்கள்','ஆர்டர்கள்','திட்டம்','ஆய்வு']:['Home',mgr?'Post demand':'List crop','Matches','Orders','Meal planner','Research'];
-labels.push(tx('Price lab','விலை'),tx('Ledger','பதிவேடு'));labels.push(tx('Map','வரைபடம்'),tx('Tools','கருவிகள்'))
+labels.push(tx('Price lab','விலை'),tx('Ledger','பதிவேடு'));labels.push(tx('Map','வரைபடம்'),tx('Tools','கருவிகள்'),tx('Crop planner','பயிர் திட்டம்'))
 const mainPages=[0,1,2,3,8,9],current=mainPages.includes(page)?page:9
 el('nav').innerHTML=mainPages.map(i=>btn(labels[i],'go('+i+')',current===i?'on':'')).join('')
 
@@ -544,7 +639,7 @@ if(page===3)v='<h2>'+labels[3]+'</h2><div class="grid">'+(s.orders.slice().rever
 let f=find(s.farms,o.farm),d=find(s.needs,o.need),mgrNext=['Offered','Dispatched','Received'].includes(o.stage),pending=['Offered','Counter'].includes(o.stage),action={Offered:'Accept',Counter:'Accept counter',Confirmed:'Plan crop',Planned:'Start growing',Growing:'Enter harvest',Harvested:'Dispatch',Dispatched:'Receive',Received:'Log usage'}[o.stage],run=a=>'change('+o.id+','+o.rev+',\''+a+'\')';
 return '<article><small>#'+o.id+' · '+safe(f.name)+' → '+safe(d.name)+'</small><h3>'+o.qty+' kg '+safe(f.crop)+' · '+o.stage+'</h3>'+(pending?'<small>Held until '+new Date(o.until).toLocaleString()+'</small>':'')+(o.rejected?'<p class="red">'+o.rejected+' kg rejected · '+safe(o.reason)+'</p>':'')+'<p>Grower '+rs(o.p)+'/kg · delivered '+rs(o.p+o.ship)+'/kg<br>Buyer total '+rs((o.p+o.ship)*o.qty)+' · due '+d.date+'</p><div class="line">'+(o.cancel?(o.cancel===role?'Cancellation awaiting other party':btn('Agree to cancel',run('agreeCancel'))+btn('Keep order',run('keep'))):(action?(mgrNext===mgr?btn(action,run('advance'),'primary')+(o.stage==='Offered'?btn('Counter',run('counter')):''):'Waiting for '+(mgrNext?'manager':'farmer')):'')+(['Confirmed','Planned','Growing'].includes(o.stage)?btn('Request cancellation',run('requestCancel')):''))+(pending?btn('Decline',run('release')):'')+'</div>'+(o.actual!==undefined?'Harvest '+o.actual+' kg · '+btn('Find alternatives','go(2)'):'')+(o.stock!==undefined?'<p>Used '+o.used+' · discarded '+o.waste+' · stored '+o.stock+' kg</p>':'')+'</article>'
 }).join('')||'<article class="empty">'+bubble('order')+'<h3>No bookings yet</h3><p>Switch to Farmer to make an offer from Matches.</p>'+btn('Find matches','go(2)','primary')+'</article>')+'</div>';
-if(page===4)v='<article><h2>Kitchen demand</h2><p>Choose one ingredient per calculation. Use raw weight per diner.</p><form oninput="document.getElementById(&quot;calc&quot;).textContent=String();document.getElementById(&quot;pred&quot;).textContent=String();document.getElementById(&quot;feedback&quot;).textContent=String()" onsubmit="plan(event)"><label>Vegetable<select name="ingredient">'+crops.map((c,i)=>'<option value="'+i+'">'+cropName(i)+'</option>').join('')+'</select></label>'+field('people','Expected diners',4000,'number',1)+field('grams','Raw grams per diner',125,'number',1)+field('stock','Usable stock kg',0,'number')+field('covered','Already covered kg',0,'number')+'<button>Calculate</button></form><div id="calc"></div>'+btn(tx('Review past usage','முந்தைய பயன்பாடு'),'previousUse()','link')+'<div id="feedback"></div></article><article><h2>Local forecast</h2><small>Sample history · Replace with the same kitchen and vegetable before using the estimate.</small><p>Enter comparable past meals as diners,kg used. One per line. Use the last observation for a quick error check.</p><textarea oninput="document.getElementById(&quot;pred&quot;).textContent=String()" id="rows" aria-label="Meal history" rows="5" style="width:100%">3500,440\n3800,475\n3900,493\n4000,502\n4200,521</textarea>'+btn('Fit model','forecast()')+'<p id="pred"></p></article>';
+if(page===4)v='<article><h2>Kitchen demand</h2><p>Choose one ingredient per calculation. Use raw weight per diner.</p><form oninput="document.getElementById(&quot;calc&quot;).textContent=String();document.getElementById(&quot;pred&quot;).textContent=String();document.getElementById(&quot;feedback&quot;).textContent=String()" onsubmit="plan(event)"><label>Vegetable<select name="ingredient" onchange="el(&quot;rows&quot;).value=String();el(&quot;historySource&quot;).textContent=&quot;Enter history for this vegetable&quot;">'+crops.map((c,i)=>'<option value="'+i+'">'+cropName(i)+'</option>').join('')+'</select></label>'+field('people','Expected diners',4000,'number',1)+field('grams','Raw grams per diner',125,'number',1)+field('stock','Usable stock kg',0,'number')+field('covered','Already covered kg',0,'number')+'<button>Calculate</button></form><div id="calc"></div>'+btn(tx('Review past usage','முந்தைய பயன்பாடு'),'previousUse()','link')+'<div id="feedback"></div></article><article><h2>Local forecast</h2><small id="historySource">Sample history · Replace with the same kitchen and vegetable before using the estimate.</small><p>Enter comparable past meals as diners,kg used. One per line. Use the last observation for a quick error check.</p><textarea oninput="el(&quot;historySource&quot;).textContent=&quot;Edited history&quot;;el(&quot;pred&quot;).textContent=String()" id="rows" aria-label="Meal history" rows="5" style="width:100%">3500,440\n3800,475\n3900,493\n4000,502\n4200,521</textarea>'+btn('Fit model','forecast()')+'<p id="pred"></p></article>';
 
 if(page===5)v='<article><h2>Method and repeatable tests</h2><p>Core regression checks passed: '+runChecks()+' / 50</p><p>All figures are synthetic. A uses one farm, B permits an initial split and C reopens the difference at harvest. All respect the same price limits. These tests measure allocations, not receipts.</p>'+table(['Initial kg','Actual kg','Cap (paise)','Plan','Primary kg','Other kg','₹'],experiment())+'<h3>Forecast error · kg</h3>'+table(['Scenario','Weekday MAE','Ridge MAE'],bench().map((a,i)=>[i?'12 kg reduction':'Stable',a[0][0].toFixed(2),a[1][0].toFixed(2)]))+'<details><summary>Farmer and buyer sensitivity · 500 kg</summary>'+table(['Cap','Freight','Gap','Gross/kg','Profit','Buyer cost'],termsStudy().map(a=>a.map(x=>x===null?'—':x)))+'</details><details><summary>9-phase stress test · kg</summary>'+table(['Shift','Weekday MAE, loss','Ridge MAE, loss'],stress().map(([i,a,b])=>[i,...[a,b].map(x=>x.map(v=>v.toFixed(2)).join(', '))]))+'</details></article>';
 if(page===6)v=calculator();
@@ -553,7 +648,10 @@ if(page===4)v='<div class="split">'+v+'</div>'
 if(page===1||page===6)v='<div class="split">'+v+'<aside><h2>Example order</h2>'+art+'<p>For 500 kg of tomatoes, the grower receives ₹13,000 and freight costs ₹1,000. The kitchen pays ₹14,000 in total.</p></aside></div>'
 if(page===8)v=locations()
 if(page===9)v=toolbox(labels)
-const links=page===1?(mgr?[4,6]:[6]):page===2?[6]:page===3?[7]:[4,5,6,7].includes(page)?[9]:[]
+if(page===10)v=growPage()
+if(page===4)v+=mealHistory()
+if(page===5)v=evaluation()+v
+const links=page===1?(mgr?[4,6]:[10,6]):page===2?[6]:page===3?[7]:[4,5,6,7,10].includes(page)?[9]:[]
 if(links.length)v='<div class="actions shortcuts">'+links.map(i=>btn(labels[i]+ico('arrow'),'go('+i+')')).join('')+'</div>'+v
 if(page===6)v=ratePanel()+v
 el('view').innerHTML=(page?'<div class="banner"><small>'+labels[0]+' / '+role+'</small><h1>'+labels[page]+'</h1></div>':'')+v
