@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}nav{flex-wrap:wrap}body{margin:0;background:#f4f6ef;color:#183d31;font:16px/1.5 system-ui}main,header{max-width:1150px;margin:auto;padding:18px}header,.line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}strong{font-size:24px;letter-spacing:-1px}small,label{display:block;color:#486258;font-size:14px}nav{display:flex;gap:5px;overflow:auto;padding:4px 0 16px}button,select,input{font:inherit;border:1px solid #c4d5cc;border-radius:10px;padding:10px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:600;white-space:nowrap}button:hover,.on,button.primary{background:#056047;color:white}button:focus-visible{outline:3px solid #dc8e24}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:14px;margin:15px 0}article,details{border-radius:18px;border:1px solid #dae3db;padding:20px;background:white;overflow-wrap:anywhere}h1,h2,h3,p{margin:0 0 12px}h1{font:600 clamp(28px,5vw,48px)/1.1 Georgia;max-width:660px}.hero{background:linear-gradient(113deg,#064736,#137c50);color:white;padding:30px;border-radius:24px;position:relative;overflow:hidden}.hero svg{position:absolute;right:0;bottom:0;width:32%;opacity:.7}.hero section{position:relative;max-width:70%}.hero button{color:#064736;background:#e2feb4}.red{color:#a41d37}.pill{background:#ebf6d7;color:#35651f;border-radius:20px;padding:4px 11px;font-size:14px}input,form select{width:100%;margin:5px 0 12px}form{max-width:760px}progress{width:100%;accent-color:#05835e}#help{position:fixed;right:14px;bottom:16px;border-radius:30px;box-shadow:0 6px 20px #0002}dialog{border:0;border-radius:18px;color:inherit;width:min(420px,94%)}footer{padding:25px 0 90px}pre{overflow:auto}#msg{background:#fff5db;padding:8px}#msg:empty{display:none}@media(max-width:650px){.hero section{max-width:100%}.hero svg{display:none}main{padding:12px}article{padding:15px}}
 </style>
-<header><strong>🌱 Farmeasy</strong><div class="line"><select aria-label="Role" id="role" onchange="role=this.value;go(0)"><option>Manager</option><option>Farmer</option></select><button onclick="ta=!ta;render()">தமிழ் / EN</button></div></header>
+<header><strong>🌱 Farmeasy</strong><div class="line"><select aria-label="Role" id="role" onchange="chooseRole(this.value)"><option>Manager</option><option>Farmer</option></select><button onclick="ta=!ta;render()">தமிழ் / EN</button></div></header>
 <main><nav id="nav"></nav><div id="msg" role="status"></div><div id="view"></div><footer>Version 3 · Shared local demo · B21 · Data stays in this browser<br><button onclick="backup()">Export JSON</button> <button onclick="if(confirm('Replace all local records with the example?')){s=demo();save('Demo reset');go(0)}">Reset demo</button></footer></main>
 <button class="primary" id="help" onclick="guide()">🌱 Help</button><dialog id="box"></dialog>
 <script>
@@ -89,6 +89,7 @@ let s=demo(),role='Manager',page=0,ta=false;const el=id=>document.getElementById
 try{s=JSON.parse(localStorage.getItem('farmeasyB21v3'))||demo()}catch{}
 function safe(a){return String(a).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 function save(note){s.history.unshift(new Date().toLocaleString()+' · '+role+' · '+note);try{localStorage.setItem('farmeasyB21v3',JSON.stringify(s))}catch{alert('Storage unavailable. Export before leaving.')}}
+function chooseRole(name){role=name;go(0)}
 function go(i){page=i;el('msg').textContent='';render()}
 function btn(label,js,c=''){return '<button class="'+c+'" onclick="'+js+'">'+label+'</button>'}
 const find=(a,id)=>a.find(x=>x.id===id),sum=(a,fn)=>a.reduce((n,o)=>n+fn(o),0);
@@ -207,5 +208,6 @@ for(let [a,h,c,p,q,u,cost] of experiment()){check(c===2500?q===0&&u===0&&cost===
 return count}
 function guide(){let b=el('box');b.innerHTML='<h2>🌱 Guided help</h2><p>'+(role==='Manager'?'Post a requirement. Switch to Farmer to offer. Return to Orders as Manager to approve or counter.':'Open Matches and choose an eligible request. After approval, record the actual harvest in Orders.')+'</p><p>Price = midpoint between minimum gross receipt and buyer cap less freight. Open Matches to reallocate a shortage or surplus.</p>'+btn('See matches',"go(2);el('box').close()")+' '+btn('Close',"el('box').close()");b.showModal()}
 function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='farmeasy.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+el('role').value=role
 render()
 </script></html>
