@@ -132,7 +132,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 .site{width:100%;justify-content:space-between;margin-top:7px}
 .site[aria-pressed=true]{background:var(--tint)}
 .place .portrait{max-height:160px;margin-bottom:15px}.place a{margin-top:12px}
-</style><body>
+.coverage,.opps{margin-bottom:24px}.opps .line{padding:12px 0;border-top:1px solid var(--line)}.coverage .totals{justify-content:flex-start}.match .link{margin-bottom:10px}#calc button{margin:8px 0}</style><body>
 <header><div class="wrap bar"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><nav id="nav" aria-label="Main"></nav><div class="line rolebar" id="modeBar"><div class="tools"><div class="pair" role="group" aria-label="Tamil language"><button id="languageA" onclick="setMode('language',false)" lang="en">English</button><button id="language" class="slider" role="switch" aria-label="Tamil language" onclick="setMode('language',this.getAttribute('aria-checked')!=='true')"></button><button id="languageB" onclick="setMode('language',true)" lang="ta">தமிழ்</button></div><div class="pair" role="group" aria-label="Farmer mode"><button id="roleA" onclick="setMode('role',false)" lang="en">Manager</button><button id="role" class="slider" role="switch" aria-label="Farmer mode" onclick="setMode('role',this.getAttribute('aria-checked')!=='true')"></button><button id="roleB" onclick="setMode('role',true)" lang="en">Farmer</button></div></div></div><a class="scan" href="https://nutriguardai.vercel.app/scan" target="_blank" rel="noopener noreferrer" title="Open NutriGuard AI in a new tab"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M4 12h16"/></svg> Scan a Product</a><button class="menu" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu" onclick="toggleNav()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
 <main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
 <footer><div class="wrap"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><p>From farm planning to kitchen delivery.</p></div></footer>
@@ -370,7 +370,7 @@ function balances(){
 function marketChart(){
  const data=balances(),peak=Math.max(1,...data.flat()),unit=10**Math.floor(Math.log10(peak)),limit=Math.ceil(peak/unit*2)*unit/2
  const supply=tx('Supply','இருப்பு'),demand=tx('Demand','தேவை')
- return '<section class="market"><div class="line"><h2>'+tx('Supply & demand','இருப்பும் தேவையும்')+'</h2><div class="keys"><span>'+supply+'</span><span>'+demand+'</span></div></div><small>'+tx('Unreserved quantities in kg · Local sample and saved listings','முன்பதிவு செய்யப்படாத அளவு (கிலோ) · மாதிரி மற்றும் சேமித்த பதிவுகள்')+'</small><div class="plotScroll" tabindex="0"><div class="plot">'+[0,1,2,3,4].map(m=>'<div class="rule" style="bottom:'+m*25+'%"><span>'+Number((limit*m/4).toFixed(2))+'</span></div>').join('')+data.map(([a,b],i)=>{
+ return '<section class="market"><div class="line"><h2>'+tx('Supply & demand','இருப்பும் தேவையும்')+'</h2><div class="keys"><span>'+supply+'</span><span>'+demand+'</span></div></div><small>'+tx('Unreserved kg · Sample and saved listings. Check Matches for date, grade and budget constraints.','முன்பதிவு செய்யப்படாத அளவு (கிலோ) · மாதிரி மற்றும் சேமித்த பதிவுகள்')+'</small><div class="plotScroll" tabindex="0"><div class="plot">'+[0,1,2,3,4].map(m=>'<div class="rule" style="bottom:'+m*25+'%"><span>'+Number((limit*m/4).toFixed(2))+'</span></div>').join('')+data.map(([a,b],i)=>{
  const gap=a-b
  return '<button class="pairBars" onclick="readBars('+i+')" aria-pressed="'+(i===0)+'" aria-label="'+cropName(i)+', '+supply+' '+a+' kg, '+demand+' '+b+' kg"><span class="stick" style="height:'+a*100/limit+'%"><b>'+a+'</b></span><span class="stick ask" style="height:'+b*100/limit+'%"><b>'+b+'</b></span><span class="symbol">'+cropName(i)+'<small class="'+(gap<0?'minus':gap?'positive':'')+'">'+(gap>0?'+':'')+gap+' kg</small></span></button>'
  }).join('')+'</div></div><div class="ticker" id="ticker" aria-live="polite">'+readout(0,data[0])+'</div></section>'
@@ -409,6 +409,65 @@ function orderStats(rows){
  const confirmed=rows.filter(o=>!['Offered','Counter'].includes(o.stage))
  return '<div class="grid stats">'+[[tx('Agreed orders','உறுதியான ஆர்டர்கள்'),confirmed.length],[tx('Agreed buyer total','மொத்த செலவு'),rs(sum(confirmed,o=>o.qty*(o.p+o.ship)))],[tx('Recorded waste','கழிவு'),sum(confirmed,o=>o.waste||0)+' kg']].map(([label,val])=>'<article><div><small>'+label+'</small><strong>'+val+'</strong></div></article>').join('')+'</div>'
 }
+function allocation(state){
+ const stock=new Map(state.farms.map(f=>[f.id,left(state,f,'farm')]))
+ const rows=[]
+ for(const d of [...state.needs].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id)){
+ let remaining=left(state,d,'need')
+ if(!remaining)continue
+ const needed=remaining,parts=[]
+ const choices=state.farms.map(f=>({f,t:match(state,f,d)})).filter(x=>!x.t.reason).sort((a,b)=>a.t.p+a.f.ship-b.t.p-b.f.ship||a.f.id-b.f.id)
+ for(const {f,t} of choices){
+ const q=Math.min(remaining,stock.get(f.id))
+ if(!q)continue
+ parts.push({f,q,cost:q*(t.p+f.ship),profit:q*(t.p-f.cost-f.pack)})
+ remaining-=q;stock.set(f.id,stock.get(f.id)-q)
+ if(!remaining)break
+ }
+ rows.push({d,needed,remaining,parts})
+ }
+ return rows
+}
+function coverage(){
+ const rows=allocation(s),need=sum(rows,r=>r.needed),gap=sum(rows,r=>r.remaining),parts=rows.flatMap(r=>r.parts)
+ return '<article class="coverage"><div class="line"><h2>'+tx('Delivery plan','விநியோகத் திட்டம்')+'</h2><span class="pill">'+tx('Preview only','முன்னோட்டம்')+'</span></div><p>'+tx('Earliest kitchen deadline first, then lowest delivered price. Each available lot is counted once. This preview reserves nothing.','முதலில் நெருங்கிய தேதி, பின்னர் குறைந்த விலை. இந்த முன்னோட்டம் முன்பதிவு செய்யாது.')+'</p><div class="totals"><b>'+tx('Covered','கிடைக்கும்')+' '+(need-gap)+' / '+need+' kg</b><b>'+tx('Shortfall','பற்றாக்குறை')+' '+gap+' kg</b><b>'+tx('Buyer cost','வாங்கும் செலவு')+' '+rs(sum(parts,p=>p.cost))+'</b><b>'+tx('Estimated farm profit','மதிப்பிட்ட லாபம்')+' '+rs(sum(parts,p=>p.profit))+'</b></div><details><summary>'+tx('Review allocations and shortages','ஒதுக்கீடுகள் மற்றும் பற்றாக்குறைகள்')+'</summary>'+table(['Kitchen','Vegetable','Deadline','Proposed lots','Shortfall','Delivered cost'],rows.map(({d,parts,remaining})=>[safe(d.name),safe(d.crop)+' · '+safe(d.grade),safe(d.date),parts.map(p=>safe(p.f.name)+' · '+p.q+' kg').join('<br>')||'—',remaining+' kg',rs(sum(parts,p=>p.cost))]))+'</details></article>'
+}
+function opportunities(){
+ const rows=allocation(s).filter(r=>r.remaining>0&&crops.some(c=>key(c)===key(r.d.crop)))
+ return '<details class="opps"><summary>'+tx('Uncovered kitchen requests','நிறைவேறாத தேவைகள்')+' · '+rows.length+'</summary><p>'+tx('Check harvest timing and costs before listing. A request is not a purchase guarantee.','அறுவடை தேதி மற்றும் செலவைச் சரிபார்க்கவும். கொள்முதல் உறுதி இல்லை.')+'</p>'+rows.map(({d,remaining})=>'<div class="line"><div><b>'+safe(d.crop)+' · '+remaining+' kg</b><small>'+safe(d.name)+' · '+safe(d.area)+' · '+safe(d.date)+' · '+rs(d.cap)+'/kg</small></div>'+btn(tx('Review lot','பரிசீலனை'),'reviewLot('+d.id+')')+'</div>').join('')+'</details>'
+}
+function reviewLot(id){
+ clearOld()
+ const r=allocation(s).find(x=>x.d.id===id)
+ if(!r?.remaining)return render()
+ const d=r.d
+ go(1)
+ const form=document.querySelector('#view form').elements
+ for(const [k,x] of Object.entries({qty:r.remaining,crop:crops.find(c=>key(c)===key(d.crop)),area:d.area,grade:d.grade,date:d.date,expires:d.date}))form[k].value=x
+ el('msg').textContent=tx('Draft for ','வரைவு ')+d.name+' · '+rs(d.cap)+'/kg · '+tx('Confirm your actual dates, capacity and costs.','தேதி, அளவு, செலவை உறுதிப்படுத்தவும்.')
+}
+function priceCheck(i,j){
+ const f=find(s.farms,i),d=find(s.needs,j),t=match(s,f,d)
+ go(6)
+ const fields=document.querySelector('#view form').elements
+ for(const k of ['cost','pack','margin','min','ship'])fields[k].value=f[k]/100
+ fields.cap.value=d.cap/100;fields.qty.value=t.q
+ el('msg').textContent=f.crop+' · '+f.name+' → '+d.name
+ fields.cap.form.requestSubmit()
+}
+function previousUse(){
+ const i=+document.querySelector('[name=ingredient]').value
+ const rows=s.orders.filter(o=>o.stage==='Completed'&&key(find(s.farms,o.farm).crop)===key(crops[i]))
+ el('feedback').innerHTML=rows.length?rows.map(o=>'<p>'+safe(find(s.needs,o.need).name)+' · #'+o.id+' · '+o.used+' kg used · '+o.waste+' kg discarded · '+o.stock+' kg stored</p>').join('')+'<small>Check current stock before deducting it. These are historical snapshots.</small>':'<small>No completed orders for this vegetable.</small>'
+}
+function forecastDraft(){
+ const form=document.querySelector('#view form')
+ if(!form.reportValidity())return
+ const f=form.elements,kg=Number(el('pred').dataset.kg)
+ if(!Number.isFinite(kg)||kg<=0)return
+ const q=Math.max(0,Math.ceil(kg-f.stock.value-f.covered.value))
+ el('calc').innerHTML='<b>'+q+' kg needed</b> · Forecast after stock and confirmed supply. '+(q?btn('Review request','draft('+q+','+f.ingredient.value+')'):'No purchase needed.')
+}
 function render(){syncModes();clearOld();toggleNav(false)
 const mgr=role==='Manager',open=sum(s.needs,d=>left(s,d,'need')),free=sum(s.farms,f=>left(s,f,'farm')),live=s.orders.filter(o=>!['Offered','Counter','Released'].includes(o.stage)),total=sum(live,o=>o.qty*(o.p+o.ship));
 const labels=ta?['முகப்பு',mgr?'தேவை பதிவு':'விளைச்சல் பதிவு','பொருத்தங்கள்','ஆர்டர்கள்','திட்டம்','ஆய்வு']:['Home',mgr?'Post demand':'List crop','Matches','Orders','Meal planner','Research'];
@@ -424,14 +483,14 @@ v='<div class="hero"><section><span class="tag">'+ico('leaf')+' '+tx('Farm to ki
 if(page===1)v='<article><h2>'+labels[1]+'</h2><form onsubmit="add(event)"><div class="grid">'+field('name',tx('Organisation / farm','பெயர்'))+field('area',tx('Service area','இடம்'),'Coimbatore')+'<label>'+tx('Vegetable','காய்கறி')+'<select required name="crop">'+crops.map((c,i)=>'<option value="'+c+'">'+cropName(i)+'</option>').join('')+'</select></label>'+'<label>Grade<select name="grade"><option>A</option><option>B</option></select></label>'+field('qty',tx('Quantity (kg)','அளவு (கிலோ)'),500,'number',1)+field('date',mgr?tx('Delivery deadline','தேதி'):tx('Earliest delivery','தேதி'),'2027-02-15','date')+(mgr?'':field('expires','Usable through (inclusive)','2027-02-17','date')+'<label>Planned sowing (optional)<input type="date" name="sow"></label><label>Days to harvest (enter with sowing date)<input name="days" type="number" min="1" max="3650"></label>')+(mgr?field('cap',tx('Delivered ceiling ₹/kg','அதிகபட்ச விலை'),30,'number',0.01):[['cost','Production',18],['pack','Packing',2],['margin','Minimum profit',4],['min','Gross minimum',24],['ship','Buyer freight',2]].map(([k,l,n])=>field(k,l+' ₹/kg',n,'number')).join(''))+'</div><button class="primary">'+tx('Publish','பதிவு செய்')+'</button></form></article>';
 if(page===2){
 let cards=[],why={};for(const d of s.needs)for(const f of s.farms){if(key(d.crop)!==key(f.crop))continue;let t=match(s,f,d);if(t.reason){why[t.reason]=(why[t.reason]||0)+1;if(t.reason!=='Price gap')continue}
-cards.push([t.p+f.ship,'<article class="match">'+cropPic(f.crop)+' <span class="pill">'+t.q+' kg · '+safe(f.crop)+' '+safe(f.grade)+'</span><h3>'+safe(f.name)+' → '+safe(d.name)+'</h3><p>'+safe(f.area)+' · '+f.date+' by '+d.date+' · '+(f.expires?'usable through '+f.expires:'expiry unknown')+'</p>'+(t.gap?'<p class="red">Gap '+rs(t.gap)+'/kg. Revise terms before offering.</p>':'<strong>'+rs(t.p+f.ship)+'</strong> delivered / kg<p>Grower '+rs(t.p)+' + freight '+rs(f.ship)+'</p><details><summary>Why this price?</summary>Gross range '+rs(t.low)+' to '+rs(t.high)+'. Midpoint rounded down to one paisa. Estimated profit '+rs(t.p-f.cost-f.pack)+'/kg. No live quote.</details><br>'+ (mgr?'Switch to Farmer to propose.':btn(tx('Make offer','விலை முன்மொழி'),'offer('+f.id+','+d.id+')','primary')))+'</article>'])}
-v='<h2>'+labels[2]+'</h2>The lot must stay usable through the kitchen date. Grow times are farmer estimates. Offers are held for 24 hours. Lowest delivered midpoint first · '+(Object.entries(why).map(([k,n])=>k+' ('+n+')').join(', ')||'All pairs eligible')+'<div class="grid">'+cards.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')+'</div>'+(!cards.length?'No eligible pairs. Check grades, dates, area and held amounts.':'')
+cards.push([t.p+f.ship,'<article class="match">'+cropPic(f.crop)+' <span class="pill">'+t.q+' kg · '+safe(f.crop)+' '+safe(f.grade)+'</span><h3>'+safe(f.name)+' → '+safe(d.name)+'</h3><p>'+safe(f.area)+' · '+f.date+' by '+d.date+' · '+(f.expires?'usable through '+f.expires:'expiry unknown')+'</p>'+(t.gap?'<p class="red">Gap '+rs(t.gap)+'/kg. Revise terms before offering.</p>':'<strong>'+rs(t.p+f.ship)+'</strong> delivered / kg<p>Grower '+rs(t.p)+' + freight '+rs(f.ship)+'</p><details><summary>Why this price?</summary>Gross range '+rs(t.low)+' to '+rs(t.high)+'. Midpoint rounded down to one paisa. Estimated profit '+rs(t.p-f.cost-f.pack)+'/kg. No live quote.</details>'+btn(tx('Check this price','விலை சரிபார்'),'priceCheck('+f.id+','+d.id+')','link')+'<br>'+ (mgr?'Switch to Farmer to propose.':btn(tx('Make offer','விலை முன்மொழி'),'offer('+f.id+','+d.id+')','primary')))+'</article>'])}
+v=coverage()+(mgr?'':opportunities())+'<h2>'+labels[2]+'</h2>The lot must stay usable through the kitchen date. Grow times are farmer estimates. Offers are held for 24 hours. Lowest delivered midpoint first · '+(Object.entries(why).map(([k,n])=>k+' ('+n+')').join(', ')||'All pairs eligible')+'<div class="grid">'+cards.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')+'</div>'+(!cards.length?'No eligible pairs. Check grades, dates, area and held amounts.':'')
 }
 if(page===3)v='<h2>'+labels[3]+'</h2><div class="grid">'+(s.orders.slice().reverse().map(o=>{
 let f=find(s.farms,o.farm),d=find(s.needs,o.need),mgrNext=['Offered','Dispatched','Received'].includes(o.stage),pending=['Offered','Counter'].includes(o.stage),action={Offered:'Accept',Counter:'Accept counter',Confirmed:'Plan crop',Planned:'Start growing',Growing:'Enter harvest',Harvested:'Dispatch',Dispatched:'Receive',Received:'Log usage'}[o.stage],run=a=>'change('+o.id+','+o.rev+',\''+a+'\')';
 return '<article><small>#'+o.id+' · '+safe(f.name)+' → '+safe(d.name)+'</small><h3>'+o.qty+' kg '+safe(f.crop)+' · '+o.stage+'</h3>'+(pending?'<small>Held until '+new Date(o.until).toLocaleString()+'</small>':'')+(o.rejected?'<p class="red">'+o.rejected+' kg rejected · '+safe(o.reason)+'</p>':'')+'<p>Grower '+rs(o.p)+'/kg · delivered '+rs(o.p+o.ship)+'/kg<br>Buyer total '+rs((o.p+o.ship)*o.qty)+' · due '+d.date+'</p><div class="line">'+(o.cancel?(o.cancel===role?'Cancellation awaiting other party':btn('Agree to cancel',run('agreeCancel'))+btn('Keep order',run('keep'))):(action?(mgrNext===mgr?btn(action,run('advance'),'primary')+(o.stage==='Offered'?btn('Counter',run('counter')):''):'Waiting for '+(mgrNext?'manager':'farmer')):'')+(['Confirmed','Planned','Growing'].includes(o.stage)?btn('Request cancellation',run('requestCancel')):''))+(pending?btn('Decline',run('release')):'')+'</div>'+(o.actual!==undefined?'Harvest '+o.actual+' kg · '+btn('Find alternatives','go(2)'):'')+(o.stock!==undefined?'<p>Used '+o.used+' · discarded '+o.waste+' · stored '+o.stock+' kg</p>':'')+'</article>'
 }).join('')||'<article class="empty">'+bubble('order')+'<h3>No bookings yet</h3><p>Switch to Farmer to make an offer from Matches.</p>'+btn('Find matches','go(2)','primary')+'</article>')+'</div>';
-if(page===4)v='<article><h2>Kitchen demand</h2><p>Choose one ingredient per calculation. Use raw weight per diner.</p><form oninput="document.getElementById(&quot;calc&quot;).textContent=String()" onsubmit="plan(event)"><label>Vegetable<select name="ingredient">'+crops.map((c,i)=>'<option value="'+i+'">'+cropName(i)+'</option>').join('')+'</select></label>'+field('people','Expected diners',4000,'number',1)+field('grams','Raw grams per diner',125,'number',1)+field('stock','Usable stock kg',0,'number')+field('covered','Already covered kg',0,'number')+'<button>Calculate</button></form><p id="calc"></p></article><article><h2>Local forecast</h2><p>Enter comparable past meals as diners,kg used. One per line. Use the last observation for a quick error check.</p><textarea id="rows" aria-label="Meal history" rows="5" style="width:100%">3500,440\n3800,475\n3900,493\n4000,502\n4200,521</textarea>'+btn('Fit model','forecast()')+'<p id="pred"></p></article>';
+if(page===4)v='<article><h2>Kitchen demand</h2><p>Choose one ingredient per calculation. Use raw weight per diner.</p><form oninput="document.getElementById(&quot;calc&quot;).textContent=String();document.getElementById(&quot;pred&quot;).textContent=String();document.getElementById(&quot;feedback&quot;).textContent=String()" onsubmit="plan(event)"><label>Vegetable<select name="ingredient">'+crops.map((c,i)=>'<option value="'+i+'">'+cropName(i)+'</option>').join('')+'</select></label>'+field('people','Expected diners',4000,'number',1)+field('grams','Raw grams per diner',125,'number',1)+field('stock','Usable stock kg',0,'number')+field('covered','Already covered kg',0,'number')+'<button>Calculate</button></form><div id="calc"></div>'+btn(tx('Review past usage','முந்தைய பயன்பாடு'),'previousUse()','link')+'<div id="feedback"></div></article><article><h2>Local forecast</h2><small>Sample history · Replace with the same kitchen and vegetable before using the estimate.</small><p>Enter comparable past meals as diners,kg used. One per line. Use the last observation for a quick error check.</p><textarea oninput="document.getElementById(&quot;pred&quot;).textContent=String()" id="rows" aria-label="Meal history" rows="5" style="width:100%">3500,440\n3800,475\n3900,493\n4000,502\n4200,521</textarea>'+btn('Fit model','forecast()')+'<p id="pred"></p></article>';
 
 if(page===5)v='<article><h2>Method and repeatable tests</h2><p>Core regression checks passed: '+runChecks()+' / 50</p><p>All figures are synthetic. A uses one farm, B permits an initial split and C reopens the difference at harvest. All respect the same price limits. These tests measure allocations, not receipts.</p>'+table(['Initial kg','Actual kg','Cap (paise)','Plan','Primary kg','Other kg','₹'],experiment())+'<h3>Forecast error · kg</h3>'+table(['Scenario','Weekday MAE','Ridge MAE'],bench().map((a,i)=>[i?'12 kg reduction':'Stable',a[0][0].toFixed(2),a[1][0].toFixed(2)]))+'<details><summary>Farmer and buyer sensitivity · 500 kg</summary>'+table(['Cap','Freight','Gap','Gross/kg','Profit','Buyer cost'],termsStudy().map(a=>a.map(x=>x===null?'—':x)))+'</details><details><summary>9-phase stress test · kg</summary>'+table(['Shift','Weekday MAE, loss','Ridge MAE, loss'],stress().map(([i,a,b])=>[i,...[a,b].map(x=>x.map(v=>v.toFixed(2)).join(', '))]))+'</details></article>';
 if(page===6)v=calculator();
@@ -476,10 +535,13 @@ function change(i,v,a){if(clearOld()){render();return}
 }
 function plan(e){e.preventDefault();let a=Object.fromEntries(new FormData(e.target)),q=Math.max(0,Math.ceil(a.people*a.grams/1000-a.stock-a.covered));el('calc').innerHTML=q+' kg needed. '+(q?btn('Review request','draft('+q+','+a.ingredient+')'):'No purchase needed.')}
 function draft(q,i=0){role='Manager';try{localStorage.setItem('farmeasyRole',role)}catch{}go(1);document.querySelector('[name=crop]').value=crops[i];document.querySelector('[name=qty]').value=q}
-function forecast(){let a=el('rows').value.trim().split('\n').map(x=>x.split(',').map(Number));if(a.length<4||a.some(r=>r.length!==2||r.some(n=>!Number.isFinite(n)||n<=0))){
+function forecast(){if(document.querySelector('[name=people]').value<=0){el('pred').textContent='Enter a positive diner count.';return}let a=el('rows').value.trim().split('\n').map(x=>x.split(',').map(Number));if(a.length<4||a.some(r=>r.length!==2||r.some(n=>!Number.isFinite(n)||n<=0))){
  const x=Number(document.querySelector('[name=people]').value),g=Number(document.querySelector('[name=grams]').value);
  el('pred').textContent=x>0&&g>0?'Menu fallback: '+Math.ceil(x*g/1000)+' kg before stock. Enter at least four valid history pairs to fit a model.':'Enter positive diners and portion size.';return
- }let last=a.at(-1),x=Number(document.querySelector('[name=people]').value);el('pred').textContent='Estimated raw demand '+predict(a.map(([p,y])=>[p/100,y]),x/100).toFixed(1)+' kg · last held-out absolute error '+Math.abs(predict(a.slice(0,-1).map(([p,y])=>[p/100,y]),last[0]/100)-last[1]).toFixed(1)+' kg. Review before ordering.'}
+ }let last=a.at(-1),x=Number(document.querySelector('[name=people]').value);el('pred').textContent='Estimated raw demand '+predict(a.map(([p,y])=>[p/100,y]),x/100).toFixed(1)+' kg · last held-out absolute error '+Math.abs(predict(a.slice(0,-1).map(([p,y])=>[p/100,y]),last[0]/100)-last[1]).toFixed(1)+' kg. Review before ordering.'
+const pred=el('pred'),kg=predict(a.map(([p,y])=>[p/100,y]),x/100)
+if(pred.dataset&&x>0&&kg>0&&Number.isFinite(kg)){pred.dataset.kg=String(Math.round(kg*10)/10);pred.insertAdjacentHTML('beforeend','<br>'+btn(tx('Calculate from forecast','கணிப்பிலிருந்து கணக்கிடு'),'forecastDraft()','primary'))}
+}
 function runChecks(){const s=demo(),[f,g]=s.farms,[d,b]=s.needs;let count=0;function check(x){if(!x)throw Error('Failed '+(count+1));count++}
 check(price(f,d).p===2600);check(price(f,{...d,cap:2500}).gap===100);
 for(const [k,v] of [['date','2027-02-16'],['grade','B'],['area','Erode'],['crop','Onion']])check(!!match(s,{...f,[k]:v},d).reason);
