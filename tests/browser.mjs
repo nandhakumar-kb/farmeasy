@@ -21,6 +21,18 @@ for(const width of [360,1366]){
  }
  const shot=async s=>page.screenshot({path:'screens/'+width+'-'+s+'.png',fullPage:true})
  await shot('home')
+ const ask=async q=>{await page.locator('#question').fill(q);await page.locator('#question').press('Enter')}
+ await click('Farmeasy AI');await see('Shortfall 135 kg')
+ await ask('cancel order');await see('No action taken')
+ await ask('tomato 400 diners 125 g');await click('Review net demand');await see('50 kg needed')
+ await page.locator('header .brand').click()
+ await click('Farmeasy AI');await ask('வெங்காயம் 35 கிலோ');await click('Draft request')
+ assert.equal(await page.locator('[name=crop]').inputValue(),'Onion')
+ assert.equal(await page.locator('[name=qty]').inputValue(),'35')
+ await page.locator('header .brand').click()
+ await role('Farmer');await click('Farmeasy AI');await click('Review supply draft')
+ assert.equal(await page.locator('[name=crop]').inputValue(),'Green chilli')
+ await role('Manager')
  assert.equal(await page.locator('.veg .photo').count(),6)
  assert.ok(await page.locator('.photo').first().evaluate(async e=>{let im=new Image();im.src=getComputedStyle(e).backgroundImage.slice(5,-2);await im.decode();return im.width===900}))
  assert.equal(await page.getByText('Booking board').count(),0)
@@ -34,7 +46,7 @@ for(const width of [360,1366]){
  assert.deepEqual(await page.locator('.veg b').allTextContents(),vegetables)
  for(const [i,name] of ['Marudham Farm','Campus kitchen'].entries()){
  await page.locator('.count').nth(i).click()
- assert.ok((await page.locator('dialog').innerText()).includes(name))
+ assert.ok((await page.locator('#box').innerText()).includes(name))
  assert.equal(await page.locator('dialog .portrait').count(),5)
  await click('Close')
  }
