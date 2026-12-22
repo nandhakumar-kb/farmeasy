@@ -132,11 +132,21 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 .site{width:100%;justify-content:space-between;margin-top:7px}
 .site[aria-pressed=true]{background:var(--tint)}
 .place .portrait{max-height:160px;margin-bottom:15px}.place a{margin-top:12px}
-.coverage,.opps{margin-bottom:24px}.opps .line{padding:12px 0;border-top:1px solid var(--line)}.coverage .totals{justify-content:flex-start}.match .link{margin-bottom:10px}#calc button{margin:8px 0}.rates{margin-bottom:22px}.rates select{max-width:320px}.rates a{color:var(--accent);text-decoration:underline}#rates{margin-top:12px}</style><body>
+.coverage,.opps{margin-bottom:24px}.opps .line{padding:12px 0;border-top:1px solid var(--line)}.coverage .totals{justify-content:flex-start}.match .link{margin-bottom:10px}#calc button{margin:8px 0}.rates{margin-bottom:22px}.rates select{max-width:320px}.rates a{color:var(--accent);text-decoration:underline}#rates{margin-top:12px}#bot{position:fixed;right:14px;bottom:12px;z-index:7;border-radius:32px;padding:10px 14px;box-shadow:0 5px 24px #0003}
+#assistant{margin:auto 12px 12px auto;width:min(420px,calc(100% - 24px));padding:16px;max-height:92dvh}
+#assistant[open]{display:flex;flex-direction:column;gap:10px}
+.botHead b{font:700 23px Outfit,Arial;color:var(--accent)}
+#chat{height:380px;min-height:100px;overflow:auto;overscroll-behavior:contain}
+.reply,.mine{background:var(--wash);overflow-wrap:anywhere;border-radius:16px;padding:13px;margin-bottom:10px;font-size:14px}
+.reply p{margin:5px 0}.mine{margin-left:15%;background:var(--grad);color:white}
+.gapline{border-top:1px solid var(--line);padding:8px 0}
+.chips,.ask{display:flex;gap:6px}.chips{flex-wrap:wrap}.chips button{font-size:12px;padding:7px;min-height:36px}.ask input{margin:0}.ask button{padding:10px}
+#assistant>small{font-size:11px}.backtop{bottom:74px}footer{padding-bottom:74px}
+</style><body>
 <header><div class="wrap bar"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><nav id="nav" aria-label="Main"></nav><div class="line rolebar" id="modeBar"><div class="tools"><div class="pair" role="group" aria-label="Tamil language"><button id="languageA" onclick="setMode('language',false)" lang="en">English</button><button id="language" class="slider" role="switch" aria-label="Tamil language" onclick="setMode('language',this.getAttribute('aria-checked')!=='true')"></button><button id="languageB" onclick="setMode('language',true)" lang="ta">தமிழ்</button></div><div class="pair" role="group" aria-label="Farmer mode"><button id="roleA" onclick="setMode('role',false)" lang="en">Manager</button><button id="role" class="slider" role="switch" aria-label="Farmer mode" onclick="setMode('role',this.getAttribute('aria-checked')!=='true')"></button><button id="roleB" onclick="setMode('role',true)" lang="en">Farmer</button></div></div></div><a class="scan" href="https://nutriguardai.vercel.app/scan" target="_blank" rel="noopener noreferrer" title="Open NutriGuard AI in a new tab"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M4 12h16"/></svg> Scan a Product</a><button class="menu" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu" onclick="toggleNav()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
 <main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
 <footer><div class="wrap"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><p>From farm planning to kitchen delivery.</p></div></footer>
-<button class="backtop" id="topbtn" aria-label="Back to top" onclick="scrollTo({top:0})"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button><dialog id="box"></dialog>
+<button class="backtop" id="topbtn" aria-label="Back to top" onclick="scrollTo({top:0})"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button><button id="bot" class="primary" aria-label="Farmeasy AI" onclick="startBot()"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="22" height="16" rx="7"/><path d="M10 15v3m8-3v3M14 9q-1-7 8-6-1 6-8 6Z"/></svg> AI</button><dialog id="assistant" aria-label="Farmeasy AI"></dialog><dialog id="box"></dialog>
 <script>
 
 function price(f,d){
@@ -627,7 +637,87 @@ function evaluation(){
  })
  return '<article class="rates"><h2>Saved meal evaluation</h2><p>Each prediction uses earlier meals only. Compare mean absolute error in kilograms against historical kg per diner. Lower is better. Locally entered observations are unverified.</p>'+(rows.length?table(['Kitchen','Service','Vegetable','Tests','Model MAE','Per diner MAE'],rows):'At least four observations for the same kitchen, meal and vegetable are needed.')+'</article>'
 }
-function render(){syncModes();clearOld();toggleNav(false)
+let botSeq=0,dirtyView=false
+document.addEventListener?.('input',e=>{if(el('view').contains(e.target))dirtyView=true})
+function botAction(label,code){return btn(label,'botGo(()=>{'+code+'})','link')}
+function botGo(run){
+ if(dirtyView&&!confirm(tx('Leave this page and discard unsaved inputs?','சேமிக்காத உள்ளீடுகளை விட்டுவிட்டு தொடரவா?')))return
+ el('assistant').close();run()
+}
+function botBrief(i=-1){
+ clearOld()
+ const rows=allocation(s).filter(r=>i<0||key(r.d.crop)===key(crops[i])),need=sum(rows,r=>r.needed),gap=sum(rows,r=>r.remaining),parts=rows.flatMap(r=>r.parts)
+ return '<b>'+safe(i<0?tx('Delivery outlook','விநியோக நிலை'):cropName(i))+'</b><p>'+tx('Matched ','பொருந்தியது ')+(need-gap)+' / '+need+' kg · '+tx('Shortfall ','பற்றாக்குறை ')+gap+' kg</p><p>'+(role==='Manager'?tx('Estimated delivered cost ','மதிப்பிட்ட செலவு ')+rs(sum(parts,p=>p.cost)):tx('Estimated profit across matched farms ','மொத்த மதிப்பிட்ட லாபம் ')+rs(sum(parts,p=>p.profit)))+'</p>'+rows.filter(r=>r.remaining).sort((a,b)=>b.remaining-a.remaining).map(({d,remaining})=>'<div class="gapline"><b>'+safe(d.crop)+' · '+remaining+' kg</b><small>'+safe(d.name)+' · '+safe(d.date)+'</small>'+(role==='Farmer'?botAction(tx('Review supply draft','வரைவு காண்க'),'reviewLot('+d.id+')'):'')+'</div>').join('')+botAction(tx('Review matches','பொருத்தங்கள்'),'go(2)')
+}
+function startBot(){
+ const mgr=role==='Manager',b=el('assistant')
+ botSeq++
+ b.innerHTML='<div class="line botHead"><div><b>Farmeasy AI</b><small>'+tx(mgr?'Kitchen manager':'Farmer',mgr?'மேலாளர்':'விவசாயி')+' · '+tx('Local assistant','உள்ளூர் உதவியாளர்')+'</small></div>'+btn('×',"el(\'assistant\').close()")+'</div><div id="chat" role="log" aria-live="polite"><div class="reply">'+botBrief()+'</div></div><div class="chips">'+[tx('Shortages','பற்றாக்குறை'),tx('Mandi prices','சந்தை விலை'),mgr?tx('Forecast','கணிப்பு'):tx('Crop plan','பயிர் திட்டம்'),tx('Orders','ஆர்டர்கள்')].map(t=>btn(t,'askBot(this.textContent)')).join('')+'</div><form class="ask" onsubmit="event.preventDefault();askBot(el(&quot;question&quot;).value)"><input id="question" autocomplete="off" aria-label="Ask Farmeasy" maxlength="180" placeholder="'+(mgr?tx('Tomato 400 diners 100 g','தக்காளி 40 kg'):tx('Onion price','வெங்காயம் விலை'))+'"><button aria-label="Send question">'+ico('arrow')+'</button></form><small>'+tx('Local rules and prediction models · Includes sample data. Review drafts before publishing.','மாதிரித் தரவும் உள்ளது. வெளியிடும் முன் சரிபார்க்கவும்.')+'</small>'
+ b.querySelector('.botHead button').setAttribute('aria-label','Close assistant')
+ b.showModal()
+}
+async function botRates(i){
+ const data=normalisePrices((await requestJSON(mandiURL)).data)
+ const results=crops.map((c,k)=>{
+ if(i>=0&&k!==i)return ''
+ const rows=data.filter(r=>r.i===k&&r.date===dayIST())
+ if(!rows.length)return '<p>'+cropName(k)+' · '+tx('No report today','இன்று விலை இல்லை')+'</p>'
+ const nums=rows.map(r=>r.mid)
+ return '<p><b>'+cropName(k)+'</b> · '+rs(Math.min(...nums))+'–'+rs(Math.max(...nums))+'/kg</p>'
+ }).join('')
+ return '<b>Coimbatore · '+dayIST()+'</b><small>AGMARKNET / India API · '+tx('Modal prices across markets and grades','சந்தை விலைகள்')+'</small>'+results+botAction(tx('View markets','சந்தைகள்'),'go(6);el(\'commodity\').value='+Math.max(0,i)+';if(fetched)drawRates()')
+}
+function botGrow(){clearOld();
+ const f=el('growForm')
+ if(!f||!f.checkValidity())return tx('Enter your plot, soil and harvest history first. Then ask for a crop plan here.','முதலில் நிலம், மண், அறுவடை விவரங்களை நிரப்பவும்.')+botAction(tx('Open crop planner','பயிர் திட்டம்'),'go(10)')
+ const a=Object.fromEntries(new FormData(f))
+ let rows
+ try{rows=rankCrops(s,a,dayIST())}catch(e){return safe(e.message)}
+ return '<b>'+tx('Based on current form · check for sample history','மாதிரித் தரவைச் சரிபார்க்கவும்')+'</b>'+rows.filter(r=>r.gap).map(r=>'<p>'+cropName(r.i)+' · '+r.qty+' kg · '+safe(r.reason)+'</p>').join('')+(rows[0].qty?'':tx('No new planting fits. Check existing stock.','தற்போதைய இருப்பைச் சரிபார்க்கவும்.'))
+}
+function botMeal(i,n,grams){
+ if(i<0||!n||n>1000000)return tx('Enter a vegetable and diners, e.g. Tomato 400 diners. Add 125 g for a portion calculation.','உதாரணம்: தக்காளி 400 பேர் 125 g')
+ const groups=mealGroups().filter(g=>+g[0].item===i&&g.length>=4)
+ if(!grams&&groups.length!==1)return tx('Choose one saved meal series with four or more records, or include grams per diner.','நான்கு பதிவுகள் உள்ள உணவுத் தொடரைத் தேர்ந்தெடுக்கவும்.')+botAction(tx('Meal planner','திட்டம்'),'go(4)')
+ const g=groups[0]
+ if(!grams&&(n<Math.min(...g.map(m=>m.diners))||n>Math.max(...g.map(m=>m.diners))))return tx('Outside the recorded diner range. Specify grams per person.','ஒருவருக்கான கிராம் அளவைக் குறிப்பிடவும்.')
+ const kg=Math.ceil(grams?n*grams/1000:predict(g.map(m=>[m.diners/100,m.raw]),n/100))
+ if(!(kg>0&&kg<=1000000))return 'Review quantities.'
+ return '<b>'+cropName(i)+' · '+kg+' kg</b><p>'+(grams?n+' × '+grams+' g':safe(g[0].kitchen)+' · '+safe(g[0].slot)+' · forecast')+tx(' before stock. Deduct existing supply first.',' இருப்பைக் கழிக்கவும்.')+'</p>'+botAction(tx('Review net demand','தேவையைப் பார்க்க'),'go(4);prepareMeal('+[i,n,grams||0]+')')
+}
+function prepareMeal(i,n,g){
+ const f=document.querySelector('#view form')
+ f.elements.people.value=n;f.elements.ingredient.value=i
+ if(g){f.elements.grams.value=g;el('rows').value='';el('historySource').textContent='Enter comparable history';f.requestSubmit()}else useMeals(mealGroups().findIndex(a=>+a[0].item===i&&a.length>=4))
+}
+async function botReply(q){
+ const names=crops.map((c,i)=>[key(c),tamilCrops[i],i]).filter(([c,t])=>q.includes(c)||q.includes(t))
+ if(names.length>1)return tx('Please choose one vegetable.','ஒரு காய்கறியைத் தேர்ந்தெடுக்கவும்.')
+ const i=names[0]?.[2]??-1
+ if(/cancel|delete|accept|confirm|pay|publish|dispatch|அனுப்பு|ரத்து/.test(q))return tx('Confirm changes yourself on the relevant page. No action taken.','மாற்றம் செய்யப்படவில்லை.')
+ if(/price|rate|mandi|விலை/.test(q))return botRates(i)
+ if(/order|ஆர்டர்/.test(q))return s.orders.filter(o=>!['Completed','Released'].includes(o.stage)).map(o=>'<p>#'+o.id+' · '+safe(find(s.farms,o.farm).crop)+' · '+o.qty+' kg · '+safe(o.stage)+'</p>').join('')+botAction(tx('Review orders','ஆர்டர்கள்'),'go(3)')
+ if(/plant|grow|crop plan|பயிர்/.test(q))return botGrow()
+ if(/gap|short|supply|match|பற்றாக்குறை|இருப்பு/.test(q))return botBrief(i)
+ const kg=q.match(/(\d+)\s*(kg\b|கிலோ)/),diners=q.match(/(\d+)\s*(?:diners|people|students|பேர்)/),g=q.match(/(\d+)\s*(?:g\b|grams|கிராம்)/)
+ if(/[+-]\s*\d|\d[.,]\d/.test(q)||(q.match(/\d+/g)||[]).length!==[kg,diners,g].filter(Boolean).length||kg&&(diners||g))return tx('Use one whole kg amount or diners and grams.','முழு கிலோ அல்லது நபர்கள் மற்றும் கிராம் குறிப்பிடவும்.')
+ if(g&&+g[1]===0)return 'Enter positive grams.'
+ if(diners||g||/forecast|கணிப்பு/.test(q))return role==='Manager'?botMeal(i,Number(diners?.[1]),g?Number(g[1]):null):tx('Meal forecasts are in Manager mode.','மேலாளர் முறையைத் தேர்ந்தெடுக்கவும்.')
+ if(i>=0&&kg&&+kg[1]>0&&+kg[1]<=1000000)return '<b>'+cropName(i)+' · '+Number(kg[1])+' kg</b><p>'+tx('Review dates, prices and quantities before publishing.','வெளியிடும் முன் சரிபார்க்கவும்.')+'</p>'+botAction(role==='Manager'?tx('Draft request','தேவை வரைவு'):tx('Draft listing','விளைச்சல் வரைவு'),'pickCrop('+i+');document.querySelector(\'[name=qty]\').value='+Number(kg[1]))
+ if(i>=0&&!kg)return botBrief(i)
+ return tx('Try “Onion price”, “Tomato 50 kg”, “Shortages”, “Crop plan” or “Orders”.','வெங்காயம் விலை, தக்காளி 50 கிலோ, பற்றாக்குறை, பயிர் திட்டம் அல்லது ஆர்டர்கள்')
+}
+async function askBot(input){
+ const q=key(input)
+ if(!q)return
+ const chat=el('chat'),seq=botSeq
+ el('question').value=''
+ chat.insertAdjacentHTML('beforeend','<div class="mine">'+safe(input)+'</div><div class="reply">…</div>')
+ const reply=chat.lastElementChild;chat.scrollTop=chat.scrollHeight
+ try{reply.innerHTML=await botReply(q)}catch{reply.textContent=tx('Unable to complete that check. Try again or open Tools.','மீண்டும் முயற்சிக்கவும்.')}
+ if(seq===botSeq)chat.scrollTop=chat.scrollHeight
+}
+function render(){dirtyView=false;syncModes();clearOld();toggleNav(false)
 const mgr=role==='Manager',open=sum(s.needs,d=>left(s,d,'need')),free=sum(s.farms,f=>left(s,f,'farm')),live=s.orders.filter(o=>!['Offered','Counter','Released'].includes(o.stage)),total=sum(live,o=>o.qty*(o.p+o.ship));
 const labels=ta?['முகப்பு',mgr?'தேவை பதிவு':'விளைச்சல் பதிவு','பொருத்தங்கள்','ஆர்டர்கள்','திட்டம்','ஆய்வு']:['Home',mgr?'Post demand':'List crop','Matches','Orders','Meal planner','Research'];
 labels.push(tx('Price lab','விலை'),tx('Ledger','பதிவேடு'));labels.push(tx('Map','வரைபடம்'),tx('Tools','கருவிகள்'),tx('Crop planner','பயிர் திட்டம்'))
