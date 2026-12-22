@@ -21,11 +21,28 @@ for(const width of [360,1366]){
  }
  const shot=async s=>page.screenshot({path:'screens/'+width+'-'+s+'.png',fullPage:true})
  await shot('home')
+ assert.equal(await page.getByText('Booking board').count(),0)
+ const counts=page.locator('.count strong')
+ assert.deepEqual(await counts.allTextContents(),['2','2','6'])
+ const vegetables=['Tomato','Onion','Carrot','Cabbage','Brinjal','Green chilli']
+ assert.deepEqual(await page.locator('.veg b').allTextContents(),vegetables)
+ for(const [i,name] of ['Marudham Farm','Campus kitchen'].entries()){
+ await page.locator('.count').nth(i).click()
+ assert.ok((await page.locator('dialog').innerText()).includes(name))
+ await click('Close')
+ }
+ await page.locator('.veg').nth(5).click()
+ assert.equal(await page.locator('[name=crop]').inputValue(),'Green chilli')
+ assert.deepEqual(await page.locator('[name=crop] option').allTextContents(),vegetables)
+ await page.locator('header .brand').click()
  assert.equal(await page.getByRole('switch').count(),2)
  await page.locator('#language').press('Space')
  await page.locator('#role').click()
  await see('விளைச்சல் பதிவு')
  await shot('tamil')
+ await page.locator('.veg').nth(4).click()
+ assert.equal(await page.locator('[name=crop]').inputValue(),'Brinjal')
+ assert.equal(await page.locator('[name=crop] option:checked').innerText(),'கத்தரிக்காய்')
  await page.reload()
  assert.equal(await page.locator('#language').getAttribute('aria-checked'),'true')
  assert.equal(await page.locator('#role').getAttribute('aria-checked'),'true')
