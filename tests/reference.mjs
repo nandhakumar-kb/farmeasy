@@ -1,2 +1,15 @@
-for(const url of ['https://api.dharun.dev/v1/mandi?state=Tamil%20Nadu&district=Coimbatore&limit=1000','https://api.dharun.dev/v1/mandi?commodity=Tomato&state=Tamil%20Nadu','https://api.open-meteo.com/v1/forecast?latitude=11&longitude=77&daily=temperature_2m_max']){
-try{let r=await fetch(url,{headers:{Origin:'https://farmeasynow.vercel.app'},signal:AbortSignal.timeout(10000)});console.log('SOURCE',r.status,r.headers.get('access-control-allow-origin'),(await r.text()).slice(0,620))}catch(e){console.log('SOURCE',e.message)}}
+import {chromium} from 'playwright'
+const browser=await chromium.launch()
+try{
+const p=await browser.newPage({viewport:{width:1366,height:900}})
+p.on('pageerror',e=>console.log('SOURCE',e.message))
+await p.goto('https://farmeasynow.vercel.app/',{waitUntil:'domcontentloaded'})
+await p.getByRole('button',{name:'Tools',exact:true}).click()
+await p.getByRole('button',{name:'Price lab',exact:true}).click()
+await p.waitForFunction(()=>!document.querySelector('#rates')?.innerText.includes('Checking'),null,{timeout:18000})
+for(let i=0;i<6;i++){
+ await p.locator('#commodity').selectOption(String(i))
+ console.log('SOURCE',i,await p.locator('#rates tbody tr').count(),(await p.locator('#rates').innerText()).slice(0,190).replaceAll('\n',' '))
+}
+if(await p.locator('#rates button').count()){await p.locator('#rates button').first().click();console.log('SOURCE',(await p.locator('#estimate').innerText()).replaceAll('\n',' '))}
+}finally{await browser.close()}
