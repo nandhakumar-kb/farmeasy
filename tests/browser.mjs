@@ -21,6 +21,8 @@ for(const width of [360,1366]){
  }
  const shot=async s=>page.screenshot({path:'screens/'+width+'-'+s+'.png',fullPage:true})
  await shot('home')
+ assert.equal(await page.locator('.veg .photo').count(),6)
+ assert.ok(await page.locator('.photo').first().evaluate(async e=>{let im=new Image();im.src=getComputedStyle(e).backgroundImage.slice(5,-2);await im.decode();return im.width===900}))
  assert.equal(await page.getByText('Booking board').count(),0)
  const counts=page.locator('.count strong')
  assert.deepEqual(await counts.allTextContents(),['5','5','6'])
@@ -53,10 +55,14 @@ for(const width of [360,1366]){
  assert.equal(await page.locator('#role').getAttribute('aria-checked'),'true')
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  await click('English');await click('Manager')
- for(let i=0;i<8;i++){
+ for(let i=0;i<6;i++){
  await menu();await page.locator('nav button').nth(i).click()
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow on '+i)
  }
+ await click('Map')
+ assert.equal(await page.locator('.geo button').count(),10)
+ await page.locator('.geo button').last().click()
+ await see('Orchard Mess')
  await click('Post demand')
  const input=page.locator('[name=name]')
  await input.fill('Sample kitchen')
@@ -72,7 +78,7 @@ for(const width of [360,1366]){
  await popup.close();assert.equal(await input.inputValue(),'Sample kitchen')
  await click('Price lab');await click('Compare terms');await see('₹14000.00')
  await page.locator('[name=cap]').fill('25');await click('Compare terms');await see('No deal')
- await click('Meal planner');await click('Calculate');await see('500 kg needed');await click('Fit model');await see('Estimated raw demand')
+ await click('Tools');await click('Meal planner');await click('Calculate');await see('500 kg needed');await click('Fit model');await see('Estimated raw demand')
  await role('Farmer');await click('Matches');await shot('matches')
  answers.push('500','26');await click('Make offer')
  await page.reload();await role('Manager')
@@ -83,7 +89,7 @@ for(const width of [360,1366]){
  await role('Farmer');await click('Orders');answers.push('300');await click('Enter harvest');await click('Dispatch')
  await role('Manager');await click('Orders');answers.push('290','Damaged');await click('Receive')
  await see('10 kg rejected');answers.push('270','5');await click('Log usage');await see('stored 15 kg')
- await click('Ledger');await shot('ledger');await click('Research');await see('50 / 50')
+ await click('Ledger');await shot('ledger');await click('Tools');await click('Research');await see('50 / 50')
  await click('தமிழ்');await see('முகப்பு')
  assert.deepEqual(errors,[]);assert.deepEqual(answers,[])
  console.log('Browser flow passed at '+width+'px');await page.close()
