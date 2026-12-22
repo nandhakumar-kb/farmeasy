@@ -1,14 +1,2 @@
-import {chromium} from 'playwright'
-const browser=await chromium.launch()
-try{
-for(const width of [1366,360]){
- const p=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:width>400?.65:1})
- await p.goto('https://farmeasynow.vercel.app/',{waitUntil:'domcontentloaded'})
- await p.waitForTimeout(1200)
- for(const sel of ['.network','.market','.produce','dialog']){
- if(sel==='dialog')await p.locator('.count').first().click()
- await p.waitForTimeout(420)
- console.log('UI'+width+' '+(await p.locator(sel).screenshot({type:'jpeg',quality:68,timeout:5000})).toString('base64'))
- }
-}
-}finally{await browser.close()}
+for(const url of ['https://api.dharun.dev/v1/mandi?state=Tamil%20Nadu&district=Coimbatore&limit=1000','https://api.dharun.dev/v1/mandi?commodity=Tomato&state=Tamil%20Nadu','https://api.open-meteo.com/v1/forecast?latitude=11&longitude=77&daily=temperature_2m_max']){
+try{let r=await fetch(url,{headers:{Origin:'https://farmeasynow.vercel.app'},signal:AbortSignal.timeout(10000)});console.log('SOURCE',r.status,r.headers.get('access-control-allow-origin'),(await r.text()).slice(0,620))}catch(e){console.log('SOURCE',e.message)}}
