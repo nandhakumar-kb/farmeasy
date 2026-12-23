@@ -2,6 +2,8 @@ import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 mkdirSync('screens',{recursive:true})
+if(process.env.GITHUB_REF_NAME==='qa/vercel-live-4c2c0d0') await liveChecks()
+else {
 const browser=await chromium.launch()
 try{
 for(const width of [360,1366]){
@@ -129,3 +131,99 @@ for(const width of [360,1366]){
  console.log('Browser flow passed at '+width+'px');await page.close()
 }
 }finally{await browser.close()}
+}
+
+// Read-only production QA. Disposable contexts, no API mocks or publishing.
+import {readFileSync} from 'node:fs'
+async function liveChecks(){
+ const browser=await chromium.launch()
+ const failures=[]
+ try{
+ for(const width of [360,1366]){
+ const p=await browser.newPage({viewport:{width,height:900},isMobile:width===360,hasTouch:width===360})
+ p.setDefaultTimeout(7000)
+ const log=(...v)=>console.log('LIVE',width,...v)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('dialog',async d=>{errors.push(d.message());await d.dismiss()})
+ p.on('response',r=>{if(/dharun|randomuser|embed.html/.test(r.url()))log('HTTP',r.status(),r.url().split('?')[0])})
+ const check=async(name,fn)=>{
+  try{await fn();log('PASS',name)}
+  catch(e){failures.push([width,name]);log('FAIL',name,e.message.slice(0,280))}
+ }
+ const click=async name=>{
+  const t=p.getByRole('button',{name,exact:true}).first()
+  if(!await t.isVisible()&&!await p.locator('nav').isVisible())await p.locator('#toggle').click()
+  await t.click()
+ }
+ const layout=async name=>{
+  await p.screenshot({path:'screens/live-'+width+'-'+name+'.png',fullPage:true,timeout:10000})
+  const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
+  log(name,'overflow px',overflow);assert.ok(overflow<=1)
+ }
+ const res=await p.goto('https://farmeasy-seven.vercel.app/',{waitUntil:'domcontentloaded',timeout:30000})
+ log('URL',p.url(),res.status())
+ await check('production HTML',async()=>assert.ok((await res.text()).trim()===readFileSync('index.html','utf8').trim()))
+ const initial=await p.evaluate(()=>localStorage.getItem('farmeasyB21v3'))
+ await check('home',async()=>{assert.equal(await p.getByText('Recent activity',{exact:true}).count(),0);await layout('home')})
+ for(const [i,name] of ['farmers','managers'].entries()){
+ await check(name,async()=>{
+  await p.locator('.count').nth(i).click()
+  const imgs=p.locator('#box img.portrait')
+  assert.equal(await imgs.count(),5)
+  for(let j=0;j<5;j++)await imgs.nth(j).evaluate(e=>e.scrollIntoView({block:'center'}))
+  await p.waitForFunction(()=>[...document.querySelectorAll('#box img.portrait')].every(i=>i.complete),null,{timeout:12000}).catch(()=>{})
+  const widths=await imgs.evaluateAll(list=>list.map(i=>i.getBoundingClientRect().width>0?i.naturalWidth:0))
+  log(name,'photo widths',widths);await layout(name);assert.ok(widths.every(n=>n>0))
+ })
+ await p.keyboard.press('Escape')
+ }
+ await check('map navigation',async()=>{await click('Map');assert.equal(await p.locator('.geo button').count(),10)})
+ for(const i of [0,9])await check('map '+i,async()=>{
+  await p.locator('.geo button').nth(i).click()
+  const frame=p.locator('#place iframe')
+  await frame.scrollIntoViewIfNeeded()
+  log('point',await p.locator('#place h2').innerText(),await frame.getAttribute('src'))
+  assert.match(await p.locator('#place h2').innerText(),i?/Orchard Mess/:/Marudham Farm/)
+  const tiles=p.frameLocator('#place iframe').locator('img.leaflet-tile-loaded')
+  await tiles.first().waitFor({state:'attached',timeout:16000}).catch(()=>{})
+  const loaded=await tiles.evaluateAll(list=>list.filter(e=>e.naturalWidth>0).length)
+  log('decoded map tiles',loaded);await layout('map'+i);assert.ok(loaded>0)
+ })
+ await check('listing',async()=>{
+  await p.locator('#role').click();await click('List crop')
+  assert.equal(await p.locator('.crop-tool').count(),2)
+  assert.equal(await p.getByText('Example order',{exact:true}).count(),0)
+  await p.locator('[name=qty]').fill('321')
+ })
+ await check('inline crop planner',async()=>{
+  await p.locator('.crop-tool summary').first().click()
+  await click('Compare crops')
+  assert.match(await p.locator('#advice').innerText(),/Synthetic training data/)
+  await layout('planner')
+  await p.locator('#growForm [name=ph]').fill('15');await click('Compare crops')
+  assert.match(await p.locator('#advice').innerText(),/Check the area/)
+ })
+ await check('inline price lab',async()=>{
+  await p.locator('.crop-tool summary').last().click()
+  await click('Compare terms')
+  const out=p.locator('#estimate')
+  log('price',await out.innerText());assert.match(await out.innerText(),/14000\.00/)
+  await p.locator('#priceForm [name=cap]').fill('25');await click('Compare terms')
+  assert.match(await out.innerText(),/No deal/)
+  await layout('price')
+ })
+ await check('market panel',async()=>{
+  await p.waitForFunction(()=>document.querySelector('#rates')?.innerText.trim()&&!document.querySelector('#rates').innerText.includes('Checking'),null,{timeout:13000})
+  log('market response',(await p.locator('#rates').innerText()).slice(0,200))
+ })
+ await check('draft and storage',async()=>{
+  assert.equal(await p.locator('form[onsubmit="add(event)"] [name=qty]').inputValue(),'321')
+  assert.ok(initial===await p.evaluate(()=>localStorage.getItem('farmeasyB21v3')))
+  assert.deepEqual(errors,[])
+ })
+ await p.close()
+ }
+ }finally{await browser.close()}
+ assert.deepEqual(failures,[])
+}
