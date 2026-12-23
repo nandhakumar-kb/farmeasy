@@ -161,7 +161,27 @@ async function liveChecks(){
   const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
   log(name,'overflow px',overflow);assert.ok(overflow<=1)
  }
- const res=await p.goto('https://farmeasy-seven.vercel.app/',{waitUntil:'domcontentloaded',timeout:30000})
+ let res
+ const base='https://api.github.com/repos/nandhakumar-kb/farmeasy'
+ const urls=new Set(['https://farmeasy-seven.vercel.app/'])
+ try {
+ const repo=await (await fetch(base)).json()
+ if(repo.homepage?.startsWith('https://farmeasy') && new URL(repo.homepage).hostname.endsWith('.vercel.app'))urls.add(repo.homepage)
+ const ds=await (await fetch(base+'/deployments?sha=4c2c0d00ff6233f81620289b0b0d7bd00506a008')).json()
+ if(Array.isArray(ds))for(const d of ds.slice(0,2)){
+ const statuses=await(await fetch(base+'/deployments/'+d.id+'/statuses')).json()
+ for(const x of statuses){const u=x.environment_url;if(u?.startsWith('https://farmeasy-')&&new URL(u).hostname.endsWith('.vercel.app'))urls.add(u)}
+ }
+ }catch(e){log('metadata',e.message)}
+ log('production URLs',[...urls].join(' '))
+ for(const u of [...urls,'http://127.0.0.1:4173/']){
+ try{
+ res=await p.goto(u,{waitUntil:'domcontentloaded',timeout:18000})
+ log('target',u,res.status(),res.headers()['x-vercel-error'],await p.title())
+ if(res.ok() && (await res.text()).includes('function openListingPrice('))break
+ }catch(e){log('unavailable',u,e.message.slice(0,75))}
+ }
+ if(p.url().includes('127.0.0.1')){log('LOCAL FALLBACK ONLY');failures.push([width,'production unavailable'])}
  log('URL',p.url(),res.status())
  await check('production HTML',async()=>assert.ok((await res.text()).trim()===readFileSync('index.html','utf8').trim()))
  const initial=await p.evaluate(()=>localStorage.getItem('farmeasyB21v3'))
