@@ -504,6 +504,11 @@ function clearRate(){
  const f=el('priceForm')
  f.elements.market.value=0;f.elements.source.value='';f.elements.observed.value='';el('estimate').textContent=''
 }
+function openListingPrice(panel){
+ if(!panel.open || !panel.isConnected)return
+ if(!panel.querySelector('#priceForm'))panel.insertAdjacentHTML('beforeend',ratePanel()+calculator())
+ loadRates()
+}
 function calculator(){
  return '<article><h2>'+tx('Try a price before committing','விலை கணக்கீடு')+'</h2><p>Enter the farmer’s costs and minimum profit, then the buyer’s delivery cost and budget. Compare terms to see the price both sides can accept. Sample values in ₹/kg.</p><form id="priceForm" onsubmit="event.preventDefault();const a=Object.fromEntries(new FormData(this));if(+a.market>0&&(!a.source.trim()||!a.observed||a.observed>dayIST()))return alert(\'Enter a source and a date no later than today.\');el(\'estimate\').innerHTML=quote(a)"><div class="grid">'+[['cost','Production',18],['pack','Packing',2],['margin','Required profit',4],['min','Gross farmer minimum',24],['ship','Buyer freight',2],['cap','Delivered budget',30],['qty','Quantity kg',500],['market','Optional quote ₹/quintal (0 skips)',0]].map(([k,l,n])=>field(k,l,n,'number',k==='qty'?1:0)).join('')+'<label>Market, crop and grade<input name="source" maxlength="90"></label><label>Quote date<input name="observed" type="date"></label></div><button class="primary">Compare terms</button></form><div aria-live="polite" id="estimate"></div></article>'
 }
@@ -1214,7 +1219,7 @@ if(page===5)v='<article><h2>Method and repeatable tests</h2><p>Core regression c
 if(page===6)v=calculator();
 if(page===7)v=records();
 if(page===4)v='<div class="split">'+v+'</div>'
-if(page===1&&!mgr)v+='<details class="crop-tool"><summary>'+labels[10]+'</summary>'+growPage()+'</details><details class="crop-tool" ontoggle="if(this.open)loadRates()"><summary>'+labels[6]+'</summary>'+ratePanel()+calculator()+'</details>'
+if(page===1&&!mgr)v+='<details class="crop-tool"><summary>'+labels[10]+'</summary>'+growPage()+'</details><details class="crop-tool" ontoggle="openListingPrice(this)"><summary>'+labels[6]+'</summary></details>'
 if(page===8)v=locations()
 if(page===9)v=toolbox(labels)
 if(page===10)v=growPage()
