@@ -144,7 +144,237 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 #assistant>small{font-size:11px}.backtop{bottom:74px}footer{padding-bottom:74px}
 </style><body>
 <header><div class="wrap bar"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><nav id="nav" aria-label="Main"></nav><div class="line rolebar" id="modeBar"><div class="tools"><div class="pair" role="group" aria-label="Tamil language"><button id="languageA" onclick="setMode('language',false)" lang="en">English</button><button id="language" class="slider" role="switch" aria-label="Tamil language" onclick="setMode('language',this.getAttribute('aria-checked')!=='true')"></button><button id="languageB" onclick="setMode('language',true)" lang="ta">தமிழ்</button></div><div class="pair" role="group" aria-label="Farmer mode"><button id="roleA" onclick="setMode('role',false)" lang="en">Manager</button><button id="role" class="slider" role="switch" aria-label="Farmer mode" onclick="setMode('role',this.getAttribute('aria-checked')!=='true')"></button><button id="roleB" onclick="setMode('role',true)" lang="en">Farmer</button></div></div></div><a class="scan" href="https://nutriguardai.vercel.app/scan" target="_blank" rel="noopener noreferrer" title="Open NutriGuard AI in a new tab"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M4 12h16"/></svg> Scan a Product</a><button class="menu" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu" onclick="toggleNav()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
-<main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
+<div class="wrap" style="padding-top:14px">
+  <button class="primary" onclick="openGuided()">
+    Guided demo · Farm to kitchen
+  </button>
+</div>
+
+<dialog id="guided"
+  aria-label="Guided demo"
+  style="width:min(760px,96%)">
+</dialog>
+
+<script>
+function guidedState(){
+  const x=demo(), [farm]=x.farms, [campus]=x.needs;
+
+  function check(ok){
+    if(!ok) throw Error('Invalid order transition');
+  }
+
+  function book(f,d,q){
+    check(propose(x,f,d,q,match(x,f,d).p));
+
+    const o=x.orders.at(-1);
+
+    for(const who of ['Manager','Farmer','Farmer'])
+      check(act(x,o,who,'advance',o.rev));
+
+    return o;
+  }
+
+  const first=book(farm,campus,500);
+
+  function harvest(o,q){
+    check(act(x,o,'Farmer','harvest',o.rev,q));
+  }
+
+  function plan(){
+    return allocation(x).flatMap(({d,parts})=>parts
+      .filter(({f})=>d===campus || f===farm)
+      .map(({f,q})=>({f,d,q})));
+  }
+
+  function allocate(){
+    for(const {f,d,q} of plan())
+      harvest(book(f,d,q),q);
+  }
+
+  function dispatch(){
+    for(const o of x.orders.filter(
+      o=>o.stage==='Harvested'
+    ))
+      check(act(x,o,'Farmer','advance',o.rev));
+  }
+
+  function receive(reject,reason){
+    const lots=x.orders.filter(
+      o=>o.stage==='Dispatched'
+    );
+
+    if(!lots.length ||
+       !Number.isSafeInteger(reject) ||
+       reject<0 ||
+       reject>lots[0].qty ||
+       (reject && !reason.trim()))
+      throw Error(
+        'Check the first lot quantity and rejection reason.'
+      );
+
+    for(const o of lots){
+      check(received(
+        x,o,'Manager',o.rev,
+        o.qty-reject,
+        reject?reason:''
+      ));
+      reject=0;
+    }
+  }
+
+  return {
+    x,first,plan,
+    record:q=>harvest(first,q),
+    allocate,dispatch,receive
+  };
+}
+
+function openGuided(){
+  const box=el('guided');
+  let g;
+
+  function reset(){
+    g=guidedState();
+    draw();
+  }
+
+  function draw(){
+    const {x,first}=g, orders=x.orders;
+
+    const lot=orders.find(
+      o=>o.stage==='Dispatched'
+    );
+
+    const ready=orders.some(
+      o=>o.stage==='Harvested'
+    );
+
+    const growing=first.stage==='Growing';
+    const plan=growing?[]:g.plan();
+
+    const name=(list,id)=>
+      list.find(v=>v.id===id).name;
+
+    let label='',fields='',run;
+
+    if(growing){
+      fields=
+        '<label>Marudham harvest (kg)'+
+        '<input name="kg" type="number" min="0" '+
+        'max="1000000" required value="300"></label>';
+
+      label='Record harvest';
+
+      run=f=>g.record(
+        f.elements.kg.valueAsNumber
+      );
+
+    }else if(lot){
+
+      fields=
+        '<label>Reject from #'+lot.id+
+        ' (kg) · accept all other lots'+
+        '<input name="kg" type="number" min="0" '+
+        'max="'+lot.qty+'" required value="0"></label>'+
+        '<label>Reason if rejecting'+
+        '<input name="why" maxlength="140"></label>';
+
+      label='Confirm receipt';
+
+      run=f=>g.receive(
+        f.elements.kg.valueAsNumber,
+        f.elements.why.value
+      );
+
+    }else if(plan.length){
+
+      fields=plan.map(({f,d,q})=>
+        f.name+' → '+d.name+' · '+q+' kg'
+      ).join('<br>');
+
+      label='Allocate & harvest as planned';
+      run=g.allocate;
+
+    }else if(ready){
+
+      label='Dispatch all';
+      run=g.dispatch;
+    }
+
+    box.innerHTML=
+      '<h2>Guided demo · Tomato</h2>'+
+      'Sample data only · kg · roles automated'+
+
+      x.needs.map(d=>{
+        const got=orders.filter(
+          o=>o.need===d.id &&
+             o.stage==='Received'
+        ).reduce((n,o)=>n+o.qty,0);
+
+        return '<p><b>'+d.name+'</b> · '+
+          d.qty+' needed · '+
+          left(x,d,'need')+' open · '+
+          got+' accepted</p>';
+
+      }).join('')+
+
+      'Marudham free: '+
+      left(x,x.farms[0],'farm')+
+      ' kg · River reserved for Campus'+
+
+      orders.map(o=>
+        '<div>#'+o.id+' '+
+        name(x.farms,o.farm)+' → '+
+        name(x.needs,o.need)+' · '+
+        o.stage+' '+o.qty+
+
+        (o.actual!=null?
+          ' · harvested '+o.actual:'')+
+
+        (o.rejected?
+          ' · rejected '+o.rejected+
+          ' ('+safe(o.reason)+')':'')+
+
+        '</div>'
+      ).join('')+
+
+      (run?
+        '<form>'+fields+
+        '<p role="alert"></p>'+
+        '<button class="primary">'+
+        label+'</button></form>':
+
+        '<p>No more eligible demo lots. '+
+        'Any open demand still needs supply.</p>')+
+
+      '<button type="button" id="gdReset">'+
+      'Reset demo</button> '+
+
+      '<button type="button" id="gdClose">'+
+      'Close</button>';
+
+    el('gdReset').onclick=reset;
+    el('gdClose').onclick=()=>box.close();
+
+    if(run)
+      box.querySelector('form').onsubmit=e=>{
+        e.preventDefault();
+
+        try{
+          run(e.currentTarget);
+          draw();
+        }catch(err){
+          box.querySelector(
+            '[role=alert]'
+          ).textContent=err.message;
+        }
+      };
+  }
+
+  reset();
+  box.showModal();
+}
+</script><main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
 <footer><div class="wrap"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><p>From farm planning to kitchen delivery.</p></div></footer>
 <button class="backtop" id="topbtn" aria-label="Back to top" onclick="scrollTo({top:0})"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button><button id="bot" class="primary" aria-label="Farmeasy AI" onclick="startBot()"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="22" height="16" rx="7"/><path d="M10 15v3m8-3v3M14 9q-1-7 8-6-1 6-8 6Z"/></svg> AI</button><dialog id="assistant" aria-label="Farmeasy AI"></dialog><dialog id="box"></dialog>
 <script>
