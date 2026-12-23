@@ -142,239 +142,129 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 .gapline{border-top:1px solid var(--line);padding:8px 0}
 .chips,.ask{display:flex;gap:6px}.chips{flex-wrap:wrap}.chips button{font-size:12px;padding:7px;min-height:36px}.ask input{margin:0}.ask button{padding:10px}
 #assistant>small{font-size:11px}.backtop{bottom:74px}footer{padding-bottom:74px}
+/* Connected order workspace */
+.order-workspace {
+  margin: 0 0 22px;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid #dce8df;
+  border-radius: 22px;
+  background: var(--wash, #f5faf5);
+  color: var(--ink);
+}
+
+.order-workspace h2,
+.order-workspace h3 {
+  margin: 0 0 12px;
+}
+
+.order-workspace select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.order-workspace .order-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.order-workspace .order-metric {
+  background: white;
+  border: 1px solid #dce8df;
+  border-radius: 15px;
+  padding: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-workspace .order-metric dt {
+  font-size: .86rem;
+  line-height: 1.5;
+}
+
+.order-workspace .order-metric dd {
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+  font-weight: 750;
+  margin: 6px 0 0;
+}
+
+.order-workspace .order-short {
+  background: #fff4df;
+  border-color: #d9aa58;
+  color: #704000;
+}
+
+.order-workspace .order-covered {
+  background: #eaf7ef;
+  color: #155b35;
+}
+
+.order-workspace .order-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-top: 1px solid #dce8df;
+}
+
+.order-workspace .order-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.order-workspace .order-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.order-workspace button {
+  min-height: 44px;
+  white-space: normal;
+}
+
+.order-workspace :focus-visible {
+  outline: 3px solid #176447;
+  outline-offset: 4px;
+}
+
+.order-workspace .order-note {
+  font-size: .92rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 760px) {
+  .order-workspace .order-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .order-workspace .order-metric {
+    padding: 12px;
+  }
+
+  .order-workspace .order-actions {
+    width: 100%;
+  }
+
+  .order-workspace .order-actions button {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 360px) {
+  .order-workspace .order-metrics {
+    grid-template-columns: 1fr;
+  }
+}
 </style><body>
 <header><div class="wrap bar"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><nav id="nav" aria-label="Main"></nav><div class="line rolebar" id="modeBar"><div class="tools"><div class="pair" role="group" aria-label="Tamil language"><button id="languageA" onclick="setMode('language',false)" lang="en">English</button><button id="language" class="slider" role="switch" aria-label="Tamil language" onclick="setMode('language',this.getAttribute('aria-checked')!=='true')"></button><button id="languageB" onclick="setMode('language',true)" lang="ta">தமிழ்</button></div><div class="pair" role="group" aria-label="Farmer mode"><button id="roleA" onclick="setMode('role',false)" lang="en">Manager</button><button id="role" class="slider" role="switch" aria-label="Farmer mode" onclick="setMode('role',this.getAttribute('aria-checked')!=='true')"></button><button id="roleB" onclick="setMode('role',true)" lang="en">Farmer</button></div></div></div><a class="scan" href="https://nutriguardai.vercel.app/scan" target="_blank" rel="noopener noreferrer" title="Open NutriGuard AI in a new tab"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M4 12h16"/></svg> Scan a Product</a><button class="menu" id="toggle" aria-controls="nav" aria-expanded="false" aria-label="Menu" onclick="toggleNav()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div></header>
-<div class="wrap" style="padding-top:14px">
-  <button class="primary" onclick="openGuided()">
-    Guided demo · Farm to kitchen
-  </button>
-</div>
-
-<dialog id="guided"
-  aria-label="Guided demo"
-  style="width:min(760px,96%)">
-</dialog>
-
-<script>
-function guidedState(){
-  const x=demo(), [farm]=x.farms, [campus]=x.needs;
-
-  function check(ok){
-    if(!ok) throw Error('Invalid order transition');
-  }
-
-  function book(f,d,q){
-    check(propose(x,f,d,q,match(x,f,d).p));
-
-    const o=x.orders.at(-1);
-
-    for(const who of ['Manager','Farmer','Farmer'])
-      check(act(x,o,who,'advance',o.rev));
-
-    return o;
-  }
-
-  const first=book(farm,campus,500);
-
-  function harvest(o,q){
-    check(act(x,o,'Farmer','harvest',o.rev,q));
-  }
-
-  function plan(){
-    return allocation(x).flatMap(({d,parts})=>parts
-      .filter(({f})=>d===campus || f===farm)
-      .map(({f,q})=>({f,d,q})));
-  }
-
-  function allocate(){
-    for(const {f,d,q} of plan())
-      harvest(book(f,d,q),q);
-  }
-
-  function dispatch(){
-    for(const o of x.orders.filter(
-      o=>o.stage==='Harvested'
-    ))
-      check(act(x,o,'Farmer','advance',o.rev));
-  }
-
-  function receive(reject,reason){
-    const lots=x.orders.filter(
-      o=>o.stage==='Dispatched'
-    );
-
-    if(!lots.length ||
-       !Number.isSafeInteger(reject) ||
-       reject<0 ||
-       reject>lots[0].qty ||
-       (reject && !reason.trim()))
-      throw Error(
-        'Check the first lot quantity and rejection reason.'
-      );
-
-    for(const o of lots){
-      check(received(
-        x,o,'Manager',o.rev,
-        o.qty-reject,
-        reject?reason:''
-      ));
-      reject=0;
-    }
-  }
-
-  return {
-    x,first,plan,
-    record:q=>harvest(first,q),
-    allocate,dispatch,receive
-  };
-}
-
-function openGuided(){
-  const box=el('guided');
-  let g;
-
-  function reset(){
-    g=guidedState();
-    draw();
-  }
-
-  function draw(){
-    const {x,first}=g, orders=x.orders;
-
-    const lot=orders.find(
-      o=>o.stage==='Dispatched'
-    );
-
-    const ready=orders.some(
-      o=>o.stage==='Harvested'
-    );
-
-    const growing=first.stage==='Growing';
-    const plan=growing?[]:g.plan();
-
-    const name=(list,id)=>
-      list.find(v=>v.id===id).name;
-
-    let label='',fields='',run;
-
-    if(growing){
-      fields=
-        '<label>Marudham harvest (kg)'+
-        '<input name="kg" type="number" min="0" '+
-        'max="1000000" required value="300"></label>';
-
-      label='Record harvest';
-
-      run=f=>g.record(
-        f.elements.kg.valueAsNumber
-      );
-
-    }else if(lot){
-
-      fields=
-        '<label>Reject from #'+lot.id+
-        ' (kg) · accept all other lots'+
-        '<input name="kg" type="number" min="0" '+
-        'max="'+lot.qty+'" required value="0"></label>'+
-        '<label>Reason if rejecting'+
-        '<input name="why" maxlength="140"></label>';
-
-      label='Confirm receipt';
-
-      run=f=>g.receive(
-        f.elements.kg.valueAsNumber,
-        f.elements.why.value
-      );
-
-    }else if(plan.length){
-
-      fields=plan.map(({f,d,q})=>
-        f.name+' → '+d.name+' · '+q+' kg'
-      ).join('<br>');
-
-      label='Allocate & harvest as planned';
-      run=g.allocate;
-
-    }else if(ready){
-
-      label='Dispatch all';
-      run=g.dispatch;
-    }
-
-    box.innerHTML=
-      '<h2>Guided demo · Tomato</h2>'+
-      'Sample data only · kg · roles automated'+
-
-      x.needs.map(d=>{
-        const got=orders.filter(
-          o=>o.need===d.id &&
-             o.stage==='Received'
-        ).reduce((n,o)=>n+o.qty,0);
-
-        return '<p><b>'+d.name+'</b> · '+
-          d.qty+' needed · '+
-          left(x,d,'need')+' open · '+
-          got+' accepted</p>';
-
-      }).join('')+
-
-      'Marudham free: '+
-      left(x,x.farms[0],'farm')+
-      ' kg · River reserved for Campus'+
-
-      orders.map(o=>
-        '<div>#'+o.id+' '+
-        name(x.farms,o.farm)+' → '+
-        name(x.needs,o.need)+' · '+
-        o.stage+' '+o.qty+
-
-        (o.actual!=null?
-          ' · harvested '+o.actual:'')+
-
-        (o.rejected?
-          ' · rejected '+o.rejected+
-          ' ('+safe(o.reason)+')':'')+
-
-        '</div>'
-      ).join('')+
-
-      (run?
-        '<form>'+fields+
-        '<p role="alert"></p>'+
-        '<button class="primary">'+
-        label+'</button></form>':
-
-        '<p>No more eligible demo lots. '+
-        'Any open demand still needs supply.</p>')+
-
-      '<button type="button" id="gdReset">'+
-      'Reset demo</button> '+
-
-      '<button type="button" id="gdClose">'+
-      'Close</button>';
-
-    el('gdReset').onclick=reset;
-    el('gdClose').onclick=()=>box.close();
-
-    if(run)
-      box.querySelector('form').onsubmit=e=>{
-        e.preventDefault();
-
-        try{
-          run(e.currentTarget);
-          draw();
-        }catch(err){
-          box.querySelector(
-            '[role=alert]'
-          ).textContent=err.message;
-        }
-      };
-  }
-
-  reset();
-  box.showModal();
-}
-</script><main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
+<main><div id="msg" role="status"></div><div id="view"></div><button class="primary help" id="help" onclick="guide()"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2"/></svg> Help</button></main>
 <footer><div class="wrap"><a class="brand" href="#home" onclick="go(0);return false"><svg viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--accent)" d="M20 1 38 9v12q0 13-18 20Q2 34 2 21V9z"/><path fill="white" d="M11 27C8 12 20 16 30 8c0 16-6 22-16 20l11-13-15 16-2-1z"/></svg><span>Farm<b>easy</b></span></a><p>From farm planning to kitchen delivery.</p></div></footer>
 <button class="backtop" id="topbtn" aria-label="Back to top" onclick="scrollTo({top:0})"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button><button id="bot" class="primary" aria-label="Farmeasy AI" onclick="startBot()"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="22" height="16" rx="7"/><path d="M10 15v3m8-3v3M14 9q-1-7 8-6-1 6-8 6Z"/></svg> AI</button><dialog id="assistant" aria-label="Farmeasy AI"></dialog><dialog id="box"></dialog>
 <script>
@@ -515,7 +405,7 @@ function setMode(id,on){
  if(on===(role==='Farmer'))return
  role=on?'Farmer':'Manager'
  try{localStorage.setItem('farmeasyRole',role)}catch{}
- go(0);return
+ go(page===3||page===2?page:0);return
  }
  if(on===ta)return
  const fields=()=>Array.from(el('view').querySelectorAll('input,select,textarea'))
@@ -947,6 +837,343 @@ async function askBot(input){
  try{reply.innerHTML=await botReply(q)}catch{reply.textContent=tx('Unable to complete that check. Try again or open Tools.','மீண்டும் முயற்சிக்கவும்.')}
  if(seq===botSeq)chat.scrollTop=chat.scrollHeight
 }
+/* ==========================================
+   Connected Orders workspace
+   Uses existing application state and actions
+   ========================================== */
+
+let workflowNeedId = null;
+
+/* UI selection only. Never creates an order. */
+function chooseWorkflowNeed(value) {
+  const id = Number(value);
+  const demand = find(s.needs, id);
+
+  if (!demand) return;
+
+  workflowNeedId = demand.id;
+
+  render();
+
+  el('workflowNeed')?.focus();
+}
+
+/* Open an existing demand in Orders. */
+function openWorkflow(id) {
+  const demand = find(s.needs, Number(id));
+
+  if (!demand) {
+    alert('This demand is no longer available.');
+    return;
+  }
+
+  workflowNeedId = demand.id;
+  go(3);
+}
+
+/* Resolve the selection without modifying records. */
+function currentWorkflowNeed() {
+  if (!s.needs.length) return null;
+
+  const selected = find(s.needs, workflowNeedId);
+
+  if (selected) return selected;
+
+  const latest = [...s.orders].reverse().find(o =>
+    find(s.needs, o.need)
+  );
+
+  if (latest) return find(s.needs, latest.need);
+
+  return s.needs.find(d =>
+    left(s, d, 'need') > 0
+  ) || s.needs[0];
+}
+
+/* Explicit Farmer action, using existing offer(). */
+function offerForWorkflow(farmId, needId) {
+  if (role !== 'Farmer') {
+    alert('Switch to Farmer to make an offer.');
+    return;
+  }
+
+  const farm = find(s.farms, farmId);
+  const demand = find(s.needs, needId);
+
+  if (!farm || !demand) {
+    alert('The farm or demand is unavailable.');
+    return;
+  }
+
+  const terms = match(s, farm, demand);
+
+  if (terms.reason || terms.q <= 0) {
+    alert('This match is no longer available.');
+    render();
+    return;
+  }
+
+  workflowNeedId = demand.id;
+
+  /* Existing prompts, validation and persistence. */
+  offer(farmId, needId);
+}
+
+function workflowMetric(label, value, extra = '') {
+  return `
+    <div class="order-metric ${extra}">
+      <dt>${safe(label)}</dt>
+      <dd>${value} kg</dd>
+    </div>
+  `;
+}
+
+function orderWorkspace() {
+  const manager = role === 'Manager';
+  const d = currentWorkflowNeed();
+
+  if (!d) {
+    return `
+      <section class="order-workspace"
+               aria-labelledby="workflowTitle">
+        <h2 id="workflowTitle">
+          ${tx('Order workflow','ஆர்டர் செயல்முறை')}
+        </h2>
+
+        <p>No kitchen demand has been posted.</p>
+
+        ${manager
+          ? btn('Post demand','go(1)','primary')
+          : '<p>Waiting for a kitchen demand.</p>'}
+      </section>
+    `;
+  }
+
+  const rows = s.orders.filter(o => o.need === d.id);
+
+  const accepted = sum(
+    rows.filter(o =>
+      ['Received','Completed'].includes(o.stage)
+    ),
+    o => o.qty
+  );
+
+  const held = sum(
+    rows.filter(o =>
+      ['Offered','Counter'].includes(o.stage)
+    ),
+    o => o.qty
+  );
+
+  const outstanding = left(s, d, 'need');
+
+  const processing = sum(
+    rows.filter(o =>
+      ['Confirmed','Planned','Growing',
+       'Harvested','Dispatched'].includes(o.stage)
+    ),
+    o => o.qty
+  );
+
+  const rejected = sum(
+    rows,
+    o => o.rejected || 0
+  );
+
+  const dispatched = sum(
+    rows.filter(o => o.stage === 'Dispatched'),
+    o => o.qty
+  );
+
+  const options = s.needs.map(n => `
+    <option value="${n.id}"
+      ${n.id === d.id ? 'selected' : ''}>
+      #${n.id} · ${safe(n.name)} ·
+      ${safe(n.crop)} · ${safe(n.date)} ·
+      ${n.qty} kg
+    </option>
+  `).join('');
+
+  /* Read-only eligible supply calculation. */
+  const candidates = outstanding > 0
+    ? s.farms.map(f => ({
+        f,
+        t: match(s, f, d)
+      }))
+      .filter(({t}) =>
+        !t.reason && t.q > 0
+      )
+      .sort((a,b) =>
+        (a.t.p + a.f.ship) -
+        (b.t.p + b.f.ship) ||
+        a.f.id - b.f.id
+      )
+    : [];
+
+  const candidateHtml = candidates.map(({f,t}) => `
+    <div class="order-row">
+      <div>
+        <strong>${safe(f.name)}</strong>
+        <br>
+        Up to ${t.q} kg ·
+        ${safe(f.grade)} · ${safe(f.area)}
+        <br>
+        Grower ${rs(t.p)}/kg ·
+        Delivered ${rs(t.p + f.ship)}/kg
+      </div>
+
+      <div class="order-actions">
+        ${manager
+          ? '<span>Farmer can make an offer.</span>'
+          : btn(
+              'Make offer · up to ' + t.q + ' kg',
+              'offerForWorkflow(' +
+              f.id + ',' + d.id + ')',
+              'primary'
+            )}
+      </div>
+    </div>
+  `).join('');
+
+  let supplyHtml = '';
+
+  if (outstanding > 0) {
+    supplyHtml = `
+      <h3>Available supply</h3>
+
+      <p class="order-note">
+        ${outstanding} kg still required.
+        Quantities below are possible offers.
+        No capacity is reserved until an offer is made.
+      </p>
+
+      ${candidateHtml || `
+        <p>
+          No eligible supply is currently available.
+          The remaining ${outstanding} kg stays open.
+          Check crop, grade, area, dates, price
+          and existing reservations.
+        </p>
+      `}
+
+      <div class="order-actions">
+        ${manager
+          ? btn(
+              'Switch to Farmer',
+              "setMode('role',true)"
+            )
+          : btn('List another crop','go(1)')}
+
+        ${btn('All matches','go(2)')}
+      </div>
+    `;
+  } else if (accepted >= d.qty) {
+    supplyHtml = `
+      <p class="order-covered">
+        All ${d.qty} kg have been accepted.
+      </p>
+    `;
+  } else if (held > 0) {
+    supplyHtml = `
+      <p>
+        Current offers cover the remaining quantity.
+        ${held} kg is awaiting confirmation.
+      </p>
+    `;
+  } else {
+    supplyHtml = `
+      <p>
+        All demand is committed.
+        ${d.qty - accepted} kg still awaits receipt.
+      </p>
+    `;
+  }
+
+  return `
+    <section class="order-workspace"
+             aria-labelledby="workflowTitle">
+
+      <div class="order-row">
+        <div>
+          <h2 id="workflowTitle">
+            ${tx('Order workflow','ஆர்டர் செயல்முறை')}
+          </h2>
+          <strong>
+            ${manager
+              ? tx('Kitchen manager','மேலாளர்')
+              : tx('Farmer','விவசாயி')}
+          </strong>
+        </div>
+
+        <div class="order-actions">
+          ${btn(
+            manager
+              ? 'Switch to Farmer'
+              : 'Switch to Manager',
+            manager
+              ? "setMode('role',true)"
+              : "setMode('role',false)"
+          )}
+        </div>
+      </div>
+
+      <label for="workflowNeed">
+        ${tx('Kitchen demand','சமையலறை தேவை')}
+      </label>
+
+      <select id="workflowNeed"
+              onchange="chooseWorkflowNeed(this.value)">
+        ${options}
+      </select>
+
+      <p>
+        ${safe(d.crop)} · Grade ${safe(d.grade)}
+        · ${safe(d.area)}
+        · Due ${safe(d.date)}
+      </p>
+
+      <dl class="order-metrics">
+        ${workflowMetric('Required',d.qty)}
+
+        ${workflowMetric(
+          'Held / processing',
+          held + processing
+        )}
+
+        ${workflowMetric('Accepted',accepted)}
+
+        ${workflowMetric(
+          'Still required',
+          outstanding,
+          outstanding > 0
+            ? 'order-short'
+            : 'order-covered'
+        )}
+      </dl>
+
+      <p class="order-note" role="status">
+        Pending offers: ${held} kg ·
+        Dispatched: ${dispatched} kg ·
+        Rejected to date: ${rejected} kg
+      </p>
+
+      ${rejected > 0 ? `
+        <p class="red">
+          Rejected quantities are excluded from
+          accepted supply. Any uncovered demand
+          remains available for new offers.
+        </p>
+      ` : ''}
+
+      ${supplyHtml}
+
+      ${!rows.length ? `
+        <p>No offers or bookings for this demand yet.</p>
+      ` : ''}
+
+    </section>
+  `;
+}
 function render(){dirtyView=false;syncModes();clearOld();toggleNav(false)
 const mgr=role==='Manager',open=sum(s.needs,d=>left(s,d,'need')),free=sum(s.farms,f=>left(s,f,'farm')),live=s.orders.filter(o=>!['Offered','Counter','Released'].includes(o.stage)),total=sum(live,o=>o.qty*(o.p+o.ship));
 const labels=ta?['முகப்பு',mgr?'தேவை பதிவு':'விளைச்சல் பதிவு','பொருத்தங்கள்','ஆர்டர்கள்','திட்டம்','ஆய்வு']:['Home',mgr?'Post demand':'List crop','Matches','Orders','Meal planner','Research'];
@@ -965,7 +1192,14 @@ let cards=[],why={};for(const d of s.needs)for(const f of s.farms){if(key(d.crop
 cards.push([t.p+f.ship,'<article class="match">'+cropPic(f.crop)+' <span class="pill">'+t.q+' kg · '+safe(f.crop)+' '+safe(f.grade)+'</span><h3>'+safe(f.name)+' → '+safe(d.name)+'</h3><p>'+safe(f.area)+' · '+f.date+' by '+d.date+' · '+(f.expires?'usable through '+f.expires:'expiry unknown')+'</p>'+(t.gap?'<p class="red">Gap '+rs(t.gap)+'/kg. Revise terms before offering.</p>':'<strong>'+rs(t.p+f.ship)+'</strong> delivered / kg<p>Grower '+rs(t.p)+' + freight '+rs(f.ship)+'</p><details><summary>Why this price?</summary>Gross range '+rs(t.low)+' to '+rs(t.high)+'. Midpoint rounded down to one paisa. Estimated profit '+rs(t.p-f.cost-f.pack)+'/kg. No live quote.</details>'+btn(tx('Check this price','விலை சரிபார்'),'priceCheck('+f.id+','+d.id+')','link')+'<br>'+ (mgr?'Switch to Farmer to propose.':btn(tx('Make offer','விலை முன்மொழி'),'offer('+f.id+','+d.id+')','primary')))+'</article>'])}
 v=coverage()+(mgr?'':opportunities())+'<h2>'+labels[2]+'</h2>The lot must stay usable through the kitchen date. Grow times are farmer estimates. Offers are held for 24 hours. Lowest delivered midpoint first · '+(Object.entries(why).map(([k,n])=>k+' ('+n+')').join(', ')||'All pairs eligible')+'<div class="grid">'+cards.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')+'</div>'+(!cards.length?'No eligible pairs. Check grades, dates, area and held amounts.':'')
 }
-if(page===3)v='<h2>'+labels[3]+'</h2><div class="grid">'+(s.orders.slice().reverse().map(o=>{
+if(page===3)v=
+  orderWorkspace()+
+  '<h2>Order actions</h2>'+
+  '<div class="grid">'+
+  (s.orders.slice().reverse().filter(o=>{
+    const demand=currentWorkflowNeed();
+    return !demand || o.need===demand.id;
+  }).map(o=>{
 let f=find(s.farms,o.farm),d=find(s.needs,o.need),mgrNext=['Offered','Dispatched','Received'].includes(o.stage),pending=['Offered','Counter'].includes(o.stage),action={Offered:'Accept',Counter:'Accept counter',Confirmed:'Plan crop',Planned:'Start growing',Growing:'Enter harvest',Harvested:'Dispatch',Dispatched:'Receive',Received:'Log usage'}[o.stage],run=a=>'change('+o.id+','+o.rev+',\''+a+'\')';
 return '<article><small>#'+o.id+' · '+safe(f.name)+' → '+safe(d.name)+'</small><h3>'+o.qty+' kg '+safe(f.crop)+' · '+o.stage+'</h3>'+(pending?'<small>Held until '+new Date(o.until).toLocaleString()+'</small>':'')+(o.rejected?'<p class="red">'+o.rejected+' kg rejected · '+safe(o.reason)+'</p>':'')+'<p>Grower '+rs(o.p)+'/kg · delivered '+rs(o.p+o.ship)+'/kg<br>Buyer total '+rs((o.p+o.ship)*o.qty)+' · due '+d.date+'</p><div class="line">'+(o.cancel?(o.cancel===role?'Cancellation awaiting other party':btn('Agree to cancel',run('agreeCancel'))+btn('Keep order',run('keep'))):(action?(mgrNext===mgr?btn(action,run('advance'),'primary')+(o.stage==='Offered'?btn('Counter',run('counter')):''):'Waiting for '+(mgrNext?'manager':'farmer')):'')+(['Confirmed','Planned','Growing'].includes(o.stage)?btn('Request cancellation',run('requestCancel')):''))+(pending?btn('Decline',run('release')):'')+'</div>'+(o.actual!==undefined?'Harvest '+o.actual+' kg · '+btn('Find alternatives','go(2)'):'')+(o.stock!==undefined?'<p>Used '+o.used+' · discarded '+o.waste+' · stored '+o.stock+' kg</p>':'')+'</article>'
 }).join('')||'<article class="empty">'+bubble('order')+'<h3>No bookings yet</h3><p>Switch to Farmer to make an offer from Matches.</p>'+btn('Find matches','go(2)','primary')+'</article>')+'</div>';
