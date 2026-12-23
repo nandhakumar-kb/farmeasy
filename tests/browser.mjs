@@ -161,28 +161,10 @@ async function liveChecks(){
   const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)
   log(name,'overflow px',overflow);assert.ok(overflow<=1)
  }
- let res
- const base='https://api.github.com/repos/nandhakumar-kb/farmeasy'
- const urls=new Set(['https://farmeasy-seven.vercel.app/'])
- try {
- const repo=await (await fetch(base)).json()
- if(repo.homepage?.startsWith('https://farmeasy') && new URL(repo.homepage).hostname.endsWith('.vercel.app'))urls.add(repo.homepage)
- const ds=await (await fetch(base+'/deployments?sha=4c2c0d00ff6233f81620289b0b0d7bd00506a008')).json()
- if(Array.isArray(ds))for(const d of ds.slice(0,2)){
- const statuses=await(await fetch(base+'/deployments/'+d.id+'/statuses')).json()
- for(const x of statuses){const u=x.environment_url;if(u?.startsWith('https://farmeasy-')&&new URL(u).hostname.endsWith('.vercel.app'))urls.add(u)}
- }
- }catch(e){log('metadata',e.message)}
- log('production URLs',[...urls].join(' '))
- for(const u of [...urls,'http://127.0.0.1:4173/']){
- try{
- res=await p.goto(u,{waitUntil:'domcontentloaded',timeout:18000})
- log('target',u,res.status(),res.headers()['x-vercel-error'],await p.title())
- if(res.ok() && (await res.text()).includes('function openListingPrice('))break
- }catch(e){log('unavailable',u,e.message.slice(0,75))}
- }
- if(p.url().includes('127.0.0.1')){log('LOCAL FALLBACK ONLY');failures.push([width,'production unavailable'])}
- log('URL',p.url(),res.status())
+ const res=await p.goto('https://farmeasynow.vercel.app/',{waitUntil:'domcontentloaded',timeout:30000})
+ log('URL',p.url(),res.status());assert.equal(res.status(),200)
+ const tileResponses=[]
+ p.on('response',r=>{if(/tile.*openstreetmap|\/\d+\/\d+\/\d+\.(png|webp|pbf)/.test(r.url()))tileResponses.push([r.status(),r.headers()['content-type']])})
  await check('production HTML',async()=>assert.ok((await res.text()).trim()===readFileSync('index.html','utf8').trim()))
  const initial=await p.evaluate(()=>localStorage.getItem('farmeasyB21v3'))
  await check('home',async()=>{assert.equal(await p.getByText('Recent activity',{exact:true}).count(),0);await layout('home')})
@@ -200,19 +182,39 @@ async function liveChecks(){
  }
  await check('map navigation',async()=>{await click('Map');assert.equal(await p.locator('.geo button').count(),10)})
  for(const i of [0,9])await check('map '+i,async()=>{
-  await p.locator('.geo button').nth(i).click()
+  tileResponses.length=0;await p.locator('.geo button').nth(i).click()
   const frame=p.locator('#place iframe')
   await frame.scrollIntoViewIfNeeded()
   log('point',await p.locator('#place h2').innerText(),await frame.getAttribute('src'))
   assert.match(await p.locator('#place h2').innerText(),i?/Orchard Mess/:/Marudham Farm/)
-  const tiles=p.frameLocator('#place iframe').locator('img.leaflet-tile-loaded')
-  await tiles.first().waitFor({state:'attached',timeout:16000}).catch(()=>{})
-  const loaded=await tiles.evaluateAll(list=>list.filter(e=>e.naturalWidth>0).length)
-  log('decoded map tiles',loaded);await layout('map'+i);assert.ok(loaded>0)
+  const body=p.frameLocator('#place iframe').locator('body')
+  await body.waitFor({state:'attached',timeout:16000})
+  await p.waitForTimeout(5000)
+  const info=await body.evaluate(b=>[b.innerText.slice(0,110),b.querySelectorAll('canvas').length,[...b.querySelectorAll('img')].filter(e=>e.naturalWidth>=200).length])
+  const png=await frame.screenshot()
+  const colors=await p.evaluate(async data=>{
+    const img=new Image();img.src='data:image/png;base64,'+data;await img.decode()
+    const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0)
+    const pixels=ctx.getImageData(0,0,img.width,img.height).data
+    const patches=[]
+    for(let x of [.22,.78])for(let y of [.3,.7]){
+      const values=new Set()
+      for(let i=-45;i<45;i++)for(let j=-45;j<45;j++){
+       const at=4*((Math.floor(img.height*y)+i)*img.width+Math.floor(img.width*x)+j)
+       values.add(pixels[at]*65536+pixels[at+1]*256+pixels[at+2])
+      }
+      patches.push(values.size)
+    }
+    return patches
+  },png.toString('base64'))
+  log('map body',JSON.stringify(info),'colors',colors,'tiles',tileResponses.length,JSON.stringify(tileResponses.slice(0,2)))
+  await layout('map'+i)
+  assert.ok(colors.filter(n=>n>5).length>=2 && (info[2]>0||tileResponses.some(t=>t[0]===200)))
  })
  await check('listing',async()=>{
   await p.locator('#role').click();await click('List crop')
-  assert.equal(await p.locator('.crop-tool').count(),2)
+  assert.equal(await p.locator('.crop-tool').count(),2);assert.equal(await p.getByText('Example order',{exact:true}).count(),0)
   assert.equal(await p.getByText('Example order',{exact:true}).count(),0)
   await p.locator('[name=qty]').fill('321')
  })
