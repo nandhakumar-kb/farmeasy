@@ -95,7 +95,8 @@ dialog::backdrop{background:color-mix(in srgb,var(--night) 42%,transparent)}
 .directory h2{margin:0;font-size:25px}
 .profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px}
 .profiles article{padding:0 0 12px;overflow:hidden;text-align:center}
-.portrait{display:block;width:100%}
+.profiles .portrait{display:block;width:64px;height:64px;padding:6px;margin:16px auto 0;border-radius:50%;background:#def5e9;color:#126044}
+.profiles .portrait.manager{background:#e3efff;color:#244d89}
 .profiles h3{margin:12px 4px 6px;font-size:19px}
 .profiles small,.profiles p{margin:4px 8px;font-size:13px}
 .profiles p{font-weight:600;color:var(--deep)}
@@ -540,21 +541,21 @@ function members(rows){
  }
  return [...groups.values()]
 }
-function portrait(i,farm){
- const photo=(farm?['men/11','women/12','men/13','women/14','men/15']:['women/16','men/17','women/18','men/19','women/20'])[i];
- return '<img class="portrait" style="aspect-ratio: 5/4;object-fit:cover;object-position:50% 35%" loading="lazy" alt="" referrerpolicy="no-referrer" src="https://randomuser.me/api/portraits/'+photo+'.jpg" onerror="this.style.display=&quot;none&quot;;this.nextElementSibling.hidden=false"><span hidden>'+profileFallback(i,farm)+'</span>'
-}
-function profileFallback(i,farm){
- const skin=['#b86d43','#ca8055','#91502f','#df9362','#a45d3e'][i],shirt=['#238262','#9a497d','#3075a2','#b54f32','#7c58b1'][i],long=[1,3].includes(i)===farm
- return '<svg style="display:block;width:100%" viewBox="0 0 200 114" aria-hidden="true"><rect width="200" height="114" fill="'+(farm?'#d6f4ee':'#ffe1cc')+'"/>'+(farm?'<circle cx="36" cy="31" r="15" fill="#ffca66"/><path fill="#9dca61" d="M0 56Q44 22 121 73T200 44V114H0Z"/><path fill="#4c9e66" d="M0 99Q119 44 200 56V114H0Z"/><path d="M130 72 190 114M125 72l28 42M120 72l80 19" stroke="#bcdf72" stroke-width="5"/>':'<path fill="#eeb486" d="M0 62h200v6H0zm0 22h200v30H0z"/><path fill="#fff9ec" d="M14 62V39h25v23zm142 0V30h19v32z"/><path d="M151 29h29M11 39h31" stroke="#ae6354" stroke-width="5"/>')+
- '<g transform="translate(100 0)">'+(long?'<rect x="-32" y="23" width="64" height="78" rx="29" fill="#302322"/>':'')+'<path d="M-52 114Q-48 79 0 79Q48 79 52 114" fill="'+shirt+'"/><path d="M-25 84 0 109 25 84 14 79H-14Z" fill="#fff4d8"/><rect x="-10" y="65" width="20" height="26" rx="9" fill="'+skin+'"/><ellipse cy="49" rx="26" ry="30" fill="'+skin+'"/><path d="M-26 54Q-34 13 0 15Q31 15 26 54L17 34Q2 42-15 35Z" fill="#302322"/><g fill="#302322"><circle cx="-10" cy="51" r="2.6"/><circle cx="10" cy="51" r="2.6"/></g><path d="M-7 62Q0 69 7 62" stroke="#fff1df" stroke-width="2.6" fill="none" stroke-linecap="round"/>'+(farm?'<path fill="#e3a542" d="M-30 30Q-21 -12 22 12L30 30Z"/><path d="M-28 23H28" stroke="'+shirt+'" stroke-width="6"/><rect x="-41" y="27" width="82" height="8" rx="4" fill="#ffce61"/>':'<path d="M-26 85 0 108 26 85M0 108v6" stroke="#fff" stroke-width="5" fill="none"/>')+'</g></svg>'
+function profileIcon(farm){
+ const head=farm
+  ? '<path d="M9 18h30M14 18l4-9h12l4 9M17 18v2a7 7 0 0 0 14 0v-2"/>'
+  : '<circle cx="24" cy="18" r="7"/>'
+ const collar=farm
+  ? '<path d="M17 31v7h14v-7"/>'
+  : '<path d="M19 30l5 5 5-5M24 35v6"/>'
+ return '<svg class="portrait '+(farm?'farmer':'manager')+'" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+head+'<path d="M10 41c0-8 6-12 14-12s14 4 14 12"/>'+collar+'</svg>'
 }
 function directory(farm){
  const people=members(farm?s.farms:s.needs),b=el('box')
  b.className='directory'
  b.innerHTML='<div class="line"><h2>'+(farm?tx('Farmers','விவசாயிகள்'):tx('Managers','மேலாளர்கள்'))+' · '+people.length+'</h2>'+btn(tx('Close','மூடு'),"el('box').close()",'primary')+'</div><p>'+tx('Sample profiles and local listings. Each farm or kitchen counts once per service area.','மாதிரி விவரங்கள் மற்றும் உள்ளூர் பதிவுகள். ஒவ்வொரு பகுதியிலும் ஒரு பண்ணை அல்லது சமையலறை ஒரு முறை கணக்கிடப்படும்.')+'</p><div class="profiles">'+people.map(p=>{
  const i=samples.findIndex(a=>key(a[farm?0:1])===key(p.name)&&key(p.area)==='coimbatore')
- return '<article>'+(i<0?bubble(farm?'leaf':'kitchen'):portrait(i,farm))+'<h3>'+safe(i<0?p.name:samples[i][farm?2:3])+'</h3><small>'+(i<0?'':safe(p.name)+' · ')+safe(p.area)+'</small><p>'+[...p.items].map(([k,x])=>{let j=crops.findIndex(c=>key(c)===k);return j<0?safe(x):cropName(j)}).join(' · ')+'</p></article>'
+ return '<article>'+profileIcon(farm)+'<h3>'+safe(i<0?p.name:samples[i][farm?2:3])+'</h3><small>'+(i<0?'':safe(p.name)+' · ')+safe(p.area)+'</small><p>'+[...p.items].map(([k,x])=>{let j=crops.findIndex(c=>key(c)===k);return j<0?safe(x):cropName(j)}).join(' · ')+'</p></article>'
  }).join('')+'</div>'
  b.showModal()
 }
